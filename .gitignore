@@ -1,0 +1,55 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+application-local.properties
+application-local.yml
+application-secrets.properties
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Java and Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.settings/
+.project
+.classpath
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-error.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Credentials
+*.pem
+*.key
+*.p12
+*.jks
+credentials.json
+secrets.json
+
+# Temporary files
+*.tmp
+*.bak
+.cache/
