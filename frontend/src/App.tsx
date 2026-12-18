@@ -1,3 +1,4 @@
+import ActivityChart from './components/dashboard/ActivityChart'
 import DashboardLayout from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
@@ -12,6 +13,7 @@ function App() {
 
       <ProfileCard />
       <StatsGrid />
+      <ActivityChart />
     </DashboardLayout>
   )
 }
