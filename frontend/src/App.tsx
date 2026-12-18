@@ -1,9 +1,10 @@
+import ThemeToggle from './components/ui/ThemeToggle'
 import DashboardLayout from './components/layout/DashboardLayout'
 import { BarChart3 } from 'lucide-react'
 
 function App() {
   return (
-    <DashboardLayout>
+    <DashboardLayout themeControl={<ThemeToggle />}>
       <section className="panel flex min-h-80 flex-col items-center justify-center p-8 text-center">
         <div className="mb-5 rounded-2xl bg-primary-soft p-4 text-primary">
           <BarChart3 size={36} />
