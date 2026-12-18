@@ -3,6 +3,11 @@ package com.fahimzahin.gitscope.service;
 import com.fahimzahin.gitscope.dto.DeveloperProfile;
 import com.fahimzahin.gitscope.dto.GitHubUserResponse;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
+import java.time.Duration;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
@@ -18,11 +23,30 @@ public class GitHubProfileService {
 
     private final RestClient githubRestClient;
 
+    private final Cache<String, DeveloperProfile> profileCache =
+            Caffeine.newBuilder()
+                    .maximumSize(500)
+                    .expireAfterWrite(Duration.ofMinutes(5))
+                    .recordStats()
+                    .build();
+
     public GitHubProfileService(RestClient githubRestClient) {
         this.githubRestClient = githubRestClient;
     }
 
     public DeveloperProfile getProfile(String username) {
+
+        validateUsername(username);
+
+        String cacheKey = username.toLowerCase(Locale.ROOT);
+
+        return profileCache.get(
+                cacheKey,
+                this::fetchFromGitHub
+        );
+    }
+
+    private void validateUsername(String username) {
 
         if (username == null
                 || !USERNAME_PATTERN.matcher(username).matches()
@@ -32,6 +56,9 @@ public class GitHubProfileService {
                     "Invalid GitHub username."
             );
         }
+    }
+
+    private DeveloperProfile fetchFromGitHub(String username) {
 
         GitHubUserResponse user = githubRestClient
                 .get()
