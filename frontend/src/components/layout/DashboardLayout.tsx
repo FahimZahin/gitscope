@@ -1,0 +1,287 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import {
+  Activity,
+  BarChart3,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  ExternalLink,
+  GitCompare,
+  GitFork,
+  LayoutDashboard,
+  Menu,
+  Search,
+  Settings,
+  X,
+} from 'lucide-react'
+
+import { cn } from '../../utils/cn'
+
+const navigation = [
+  { name: 'Overview', icon: LayoutDashboard },
+  { name: 'Repositories', icon: GitFork },
+  { name: 'Contributions', icon: Activity },
+  { name: 'Languages', icon: Code2 },
+  { name: 'Compare', icon: GitCompare },
+  { name: 'Saved profiles', icon: Bookmark },
+  { name: 'Settings', icon: Settings },
+]
+
+type DashboardLayoutProps = {
+  children: ReactNode
+  themeControl?: ReactNode
+}
+
+export default function DashboardLayout({
+  children,
+  themeControl,
+}: DashboardLayoutProps) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [active, setActive] = useState('Overview')
+  const [username, setUsername] = useState('')
+  const [error, setError] = useState('')
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const value = username.trim()
+
+    if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?!-)){0,38}$/.test(value)
+      || value.endsWith('-')) {
+      setError('Enter a valid GitHub username.')
+      return
+    }
+
+    setError('')
+    window.open(
+      `https://github.com/${encodeURIComponent(value)}`,
+      '_blank',
+      'noopener,noreferrer',
+    )
+  }
+
+  return (
+    <div
+      className="min-h-screen bg-background text-content"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setMobileOpen(false)
+      }}
+    >
+      {mobileOpen && (
+        <button
+          aria-label="Close navigation"
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside
+        id="dashboard-sidebar"
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col',
+          'border-r border-border bg-surface transition-all duration-200',
+          mobileOpen ? 'translate-x-0 visible' : '-translate-x-full invisible',
+          'lg:visible lg:translate-x-0',
+          collapsed ? 'lg:w-20' : 'lg:w-64',
+        )}
+      >
+        <div className="flex h-20 items-center gap-3 px-5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <BarChart3 size={23} />
+          </div>
+
+          <span
+            className={cn(
+              'text-xl font-bold tracking-tight',
+              collapsed && 'lg:hidden',
+            )}
+          >
+            GitScope
+          </span>
+
+          <button
+            onClick={() => setMobileOpen(false)}
+            className="ml-auto lg:hidden"
+            aria-label="Close menu"
+          >
+            <X size={21} />
+          </button>
+        </div>
+
+        <div className="mx-5 border-t border-border" />
+
+        <nav
+          aria-label="Dashboard navigation"
+          className="flex-1 space-y-1 overflow-y-auto p-3 pt-6"
+        >
+          {navigation.map((item) => {
+            const Icon = item.icon
+            const selected = active === item.name
+
+            return (
+              <button
+                key={item.name}
+                title={item.name}
+                aria-label={item.name}
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => {
+                  setActive(item.name)
+                  setMobileOpen(false)
+                }}
+                className={cn(
+                  'flex w-full items-center gap-3 rounded-xl px-4 py-3',
+                  'text-sm font-medium transition-colors',
+                  collapsed && 'lg:justify-center lg:px-2',
+                  selected
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-muted hover:bg-surface-hover hover:text-content',
+                )}
+              >
+                <Icon size={19} />
+                <span className={collapsed ? 'lg:hidden' : ''}>
+                  {item.name}
+                </span>
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-border p-3">
+          <a
+            href="https://github.com/FahimZahin"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open FahimZahin on GitHub"
+            className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface-hover"
+          >
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
+              FZ
+            </div>
+
+            <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
+              <div className="truncate text-sm font-semibold">
+                FahimZahin
+              </div>
+              <div className="text-xs text-muted">GitHub profile</div>
+            </div>
+
+            <ExternalLink
+              size={15}
+              className={cn('text-muted', collapsed && 'lg:hidden')}
+            />
+          </a>
+
+          <button
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setCollapsed(!collapsed)}
+            className="mt-2 hidden w-full items-center justify-center gap-2 rounded-lg p-2 text-sm text-muted hover:bg-surface-hover lg:flex"
+          >
+            {collapsed ? (
+              <ChevronRight size={18} />
+            ) : (
+              <>
+                <ChevronLeft size={18} />
+                Collapse sidebar
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      <div
+        className={cn(
+          'transition-all duration-200',
+          collapsed ? 'lg:ml-20' : 'lg:ml-64',
+        )}
+      >
+        <header className="sticky top-0 z-20 flex min-h-20 items-center gap-4 border-b border-border bg-surface px-4 sm:px-8">
+          <button
+            className="lg:hidden"
+            aria-label="Open menu"
+            aria-controls="dashboard-sidebar"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu size={22} />
+          </button>
+
+          <form
+            className="relative min-w-0 max-w-lg flex-1"
+            onSubmit={handleSearch}
+          >
+            <Search
+              size={18}
+              className="absolute top-3 left-3 text-muted"
+            />
+
+            <input
+              value={username}
+              onChange={(event) => {
+                setUsername(event.target.value)
+                setError('')
+              }}
+              aria-label="GitHub username"
+              placeholder="Search GitHub username..."
+              className="h-11 w-full rounded-xl border border-border bg-background pr-12 pl-10 text-sm text-content placeholder:text-muted"
+            />
+
+            <button
+              type="submit"
+              aria-label="Open GitHub profile"
+              className="absolute top-1.5 right-1.5 rounded-lg bg-primary-soft p-2 text-primary"
+            >
+              <ExternalLink size={16} />
+            </button>
+
+            {error && (
+              <p
+                role="alert"
+                className="absolute top-12 rounded-lg border border-border bg-surface p-3 text-xs text-red-500 shadow-lg"
+              >
+                {error}
+              </p>
+            )}
+          </form>
+
+          <div className="ml-auto flex items-center gap-3">
+            {themeControl}
+
+            <div className="hidden size-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white sm:flex">
+              FZ
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-[1600px] p-4 sm:p-8">
+          <div className="mb-7">
+            <p className="mb-2 text-xs font-semibold tracking-widest text-primary uppercase">
+              Developer analytics
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {active}
+            </h1>
+
+            <p className="mt-2 text-sm text-muted">
+              Explore your GitHub activity and development progress.
+            </p>
+          </div>
+
+          {active === 'Overview' ? (
+            children
+          ) : (
+            <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">
+              <Activity size={34} className="mb-4 text-primary" />
+              <h2 className="text-lg font-semibold">{active}</h2>
+              <p className="mt-2 text-sm text-muted">
+                This section is scheduled for a later development phase.
+              </p>
+            </section>
+          )}
+        </main>
+      </div>
+    </div>
+  )
+}
