@@ -31,11 +31,13 @@ const navigation = [
 type DashboardLayoutProps = {
   children: ReactNode
   themeControl?: ReactNode
+  onSearch: (username: string) => void
 }
 
 export default function DashboardLayout({
   children,
   themeControl,
+  onSearch,
 }: DashboardLayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -55,11 +57,9 @@ export default function DashboardLayout({
     }
 
     setError('')
-    window.open(
-      `https://github.com/${encodeURIComponent(value)}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+    onSearch(value)
+    setActive('Overview')
+    setUsername('')
   }
 
   return (
@@ -229,10 +229,10 @@ export default function DashboardLayout({
 
             <button
               type="submit"
-              aria-label="Open GitHub profile"
+              aria-label="Search developer"
               className="absolute top-1.5 right-1.5 rounded-lg bg-primary-soft p-2 text-primary"
             >
-              <ExternalLink size={16} />
+              <Search size={16} />
             </button>
 
             {error && (

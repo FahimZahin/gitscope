@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import DashboardLayout from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
@@ -5,44 +6,77 @@ import StatsGrid from './components/dashboard/StatsGrid'
 import ActivityChart from './components/dashboard/ActivityChart'
 import LanguageChart from './components/dashboard/LanguageChart'
 import RepositoryList from './components/dashboard/RepositoryList'
-import { Info } from 'lucide-react'
+import { fetchDeveloperProfile } from './services/githubApi'
+import type { DeveloperProfile } from './types/github'
 
 function App() {
+  const [username, setUsername] = useState('FahimZahin')
+  const [profile, setProfile] = useState<DeveloperProfile | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    fetchDeveloperProfile(username, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setProfile(data)
+          setError('')
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(
+            reason instanceof Error
+              ? reason.message
+              : 'Unable to load profile.',
+          )
+        }
+      })
+
+    return () => controller.abort()
+  }, [username])
+
+  function searchDeveloper(value: string) {
+    if (value === username) return
+    setProfile(null)
+    setError('')
+    setUsername(value)
+  }
+
   return (
-    <DashboardLayout themeControl={<ThemeToggle />}>
-      <div className="mb-5 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary-soft px-4 py-3 text-sm text-primary">
-        <Info size={17} className="shrink-0" />
-        <span>
-          Preview mode. Analytics are displayed using sample data.
-        </span>
-      </div>
-
-      <ProfileCard />
-
-      <StatsGrid />
-
-      <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          <ActivityChart />
+    <DashboardLayout
+      themeControl={<ThemeToggle />}
+      onSearch={searchDeveloper}
+    >
+      {error ? (
+        <div role="alert" className="panel p-8 text-center">
+          {error}
         </div>
+      ) : profile ? (
+        <>
+          <ProfileCard profile={profile} />
+          <StatsGrid profile={profile} />
 
-        <LanguageChart />
-      </div>
+          <div className="mb-5 rounded-xl border border-border bg-surface p-4 text-sm text-muted">
+            The charts and repository list below contain independent sample
+            data. Live repository analytics are coming in the next phases.
+          </div>
 
-      <RepositoryList />
+          <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div className="min-w-0 xl:col-span-2">
+              <ActivityChart />
+            </div>
+            <LanguageChart />
+          </div>
 
-      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted">
-        <span>GitScope Developer Analytics</span>
-
-        <a
-          href="https://github.com/FahimZahin/gitscope"
-          target="_blank"
-          rel="noreferrer"
-          className="hover:text-primary"
-        >
-          View source on GitHub
-        </a>
-      </footer>
+          <RepositoryList />
+        </>
+      ) : (
+        <div className="panel p-8 text-center">
+          Loading developer profile...
+        </div>
+      )}
     </DashboardLayout>
   )
 }
