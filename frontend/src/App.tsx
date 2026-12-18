@@ -1,24 +1,17 @@
-import ThemeToggle from './components/ui/ThemeToggle'
 import DashboardLayout from './components/layout/DashboardLayout'
-import { BarChart3 } from 'lucide-react'
+import ThemeToggle from './components/ui/ThemeToggle'
+import ProfileCard from './components/dashboard/ProfileCard'
+import StatsGrid from './components/dashboard/StatsGrid'
 
 function App() {
   return (
     <DashboardLayout themeControl={<ThemeToggle />}>
-      <section className="panel flex min-h-80 flex-col items-center justify-center p-8 text-center">
-        <div className="mb-5 rounded-2xl bg-primary-soft p-4 text-primary">
-          <BarChart3 size={36} />
-        </div>
+      <div className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        Preview mode - statistics and activity use sample data.
+      </div>
 
-        <h2 className="text-2xl font-bold tracking-tight">
-          Welcome to GitScope
-        </h2>
-
-        <p className="mt-3 max-w-md text-sm leading-6 text-muted">
-          Your GitHub analytics workspace is ready. Search for a
-          GitHub username above to open a developer profile.
-        </p>
-      </section>
+      <ProfileCard />
+      <StatsGrid />
     </DashboardLayout>
   )
 }
