@@ -1,3 +1,4 @@
+import LanguageChart from './components/dashboard/LanguageChart'
 import ActivityChart from './components/dashboard/ActivityChart'
 import DashboardLayout from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
@@ -13,7 +14,13 @@ function App() {
 
       <ProfileCard />
       <StatsGrid />
-      <ActivityChart />
+      <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          <ActivityChart />
+        </div>
+
+        <LanguageChart />
+      </div>
     </DashboardLayout>
   )
 }
