@@ -36,7 +36,7 @@ Under active development.
 - [x] Repository analytics (public repositories)
 - [x] Contribution heatmap
 - [x] Primary language breakdown by repository count
-- [ ] Commit frequency analysis
+- [x] Commit frequency analysis
 - [ ] Developer comparison
 - [ ] GitHub authentication
 - [ ] PostgreSQL integration
@@ -128,6 +128,21 @@ supports profile and repository analytics but cannot load the contribution calen
 Calendar counts can include restricted contributions visible to the authenticated
 account. Keep the development service bound to localhost; these are not commit-only
 counts. GitHub may restrict visibility or delay contribution updates.
+
+## Commit activity analytics
+
+The Contributions page also uses
+`GET /api/v1/github/users/{username}/commit-activity` for 12 calendar months of
+GitHub-recognized commit contributions. One authenticated GraphQL request uses
+12 explicitly bounded UTC month aliases, with a five-minute backend cache.
+The final month is month-to-date. The 3/6/12-month filters are local; averages and
+month-over-month comparisons use completed months only.
+
+Counts are contributions visible to the authenticated viewer, not a full Git
+history audit. The API returns per-month repository counts and restricted
+contribution counts separately. Restricted activity cannot be assumed to be
+commits. Failed or incomplete upstream responses produce an error, not fake zero
+months. Like the heatmap, this requires authenticated backend startup.
 
 ## Testing
 
