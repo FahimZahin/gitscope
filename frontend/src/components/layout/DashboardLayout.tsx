@@ -274,7 +274,7 @@ export default function DashboardLayout({
             </p>
           </div>
 
-          {(['Overview', 'Repositories', 'Languages'] as DashboardPage[]).includes(active) ? (
+          {(['Overview', 'Repositories', 'Languages', 'Contributions'] as DashboardPage[]).includes(active) ? (
             children
           ) : (
             <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { History, Radio, Trash2, FlaskConical } from 'lucide-react'
+import { History, Radio, Trash2 } from 'lucide-react'
 
 import DashboardLayout, { type DashboardPage } from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
 import StatsGrid from './components/dashboard/StatsGrid'
-import ActivityChart from './components/dashboard/ActivityChart'
+import ContributionAnalytics from './components/dashboard/ContributionAnalytics'
 import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
@@ -97,36 +97,19 @@ function App() {
 
           <ProfileCard profile={profile} />
 
-          {active === 'Overview' && (
-            <>
-              <StatsGrid profile={profile} />
+          {active === 'Overview' && <StatsGrid profile={profile} />}
 
-              <div className="mb-5 mt-8 flex flex-wrap items-center gap-3">
-                <h2 className="text-lg font-semibold">
-                  Contribution preview
-                </h2>
-
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
-                  <FlaskConical size={13} />
-                  Sample data
-                </span>
-              </div>
-
-              <p className="mb-5 text-sm text-muted">
-                This chart uses demonstration data independent of the selected developer.
-              </p>
-
-              <div className="mb-8">
-                <ActivityChart />
-              </div>
-            </>
+          {(active === 'Overview' || active === 'Contributions') && (
+            <ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} />
           )}
 
-          <RepositoryAnalytics
-            key={profile.username}
-            username={profile.username}
-            view={active === 'Repositories' ? 'repositories' : active === 'Languages' ? 'languages' : 'overview'}
-          />
+          {active !== 'Contributions' && (
+            <RepositoryAnalytics
+              key={`repositories-${profile.username}`}
+              username={profile.username}
+              view={active === 'Repositories' ? 'repositories' : active === 'Languages' ? 'languages' : 'overview'}
+            />
+          )}
         </>
       )}
 
