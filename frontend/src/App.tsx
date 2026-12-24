@@ -6,6 +6,7 @@ import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
 import StatsGrid from './components/dashboard/StatsGrid'
 import ContributionAnalytics from './components/dashboard/ContributionAnalytics'
+import CommitActivityAnalytics from './components/dashboard/CommitActivityAnalytics'
 import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
@@ -101,6 +102,10 @@ function App() {
 
           {(active === 'Overview' || active === 'Contributions') && (
             <ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} />
+          )}
+
+          {active === 'Contributions' && (
+            <CommitActivityAnalytics key={`commits-${profile.username}`} username={profile.username} />
           )}
 
           {active !== 'Contributions' && (
