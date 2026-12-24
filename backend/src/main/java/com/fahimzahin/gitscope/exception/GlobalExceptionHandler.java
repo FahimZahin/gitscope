@@ -72,7 +72,7 @@ public class GlobalExceptionHandler {
     ) {
         return error(
                 502,
-                "Unable to retrieve GitHub profile data."
+                "Unable to retrieve GitHub data."
         );
     }
 

@@ -7,19 +7,12 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.time.Duration;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 @Service
 public class GitHubProfileService {
-
-    private static final Pattern USERNAME_PATTERN =
-            Pattern.compile(
-                    "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?!-)){0,38}$"
-            );
 
     private final RestClient githubRestClient;
 
@@ -36,26 +29,12 @@ public class GitHubProfileService {
 
     public DeveloperProfile getProfile(String username) {
 
-        validateUsername(username);
-
-        String cacheKey = username.toLowerCase(Locale.ROOT);
+        String cacheKey = GitHubUsername.normalize(username);
 
         return profileCache.get(
                 cacheKey,
                 this::fetchFromGitHub
         );
-    }
-
-    private void validateUsername(String username) {
-
-        if (username == null
-                || !USERNAME_PATTERN.matcher(username).matches()
-                || username.endsWith("-")) {
-
-            throw new IllegalArgumentException(
-                    "Invalid GitHub username."
-            );
-        }
     }
 
     private DeveloperProfile fetchFromGitHub(String username) {
