@@ -102,6 +102,13 @@ not a measure of source-code bytes. Unclassified repositories are excluded from
 the percentage denominator. Contribution activity remains a labeled demo.
 
 Repository analytics load independently so failures do not hide profile statistics.
+The Overview and dedicated Repositories page show total received stars and forks,
+original/forked and archived/non-archived counts, and the most starred project.
+The Repositories page supports search, language, origin, archive status, sorting,
+pagination and a 3/6/12-month UTC timeline. The timeline counts each repository's
+creation and latest update dates once, not historical commits or update events.
+The Languages page displays the same primary-language breakdown.
+All totals refer to the loaded public repository set, including forks and archives.
 
 ## Testing
 
