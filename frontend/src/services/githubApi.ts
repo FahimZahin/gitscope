@@ -3,8 +3,10 @@ import type {
   ApiErrorResponse,
   RepositoryOverview,
   ContributionCalendar,
+  CommitActivity,
 } from '../types/github'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
+import { isCommitActivity } from '../utils/commitAnalytics'
 
 export class GitHubApiError extends Error {
   status: number
@@ -138,5 +140,27 @@ export async function fetchContributions(username: string, signal?: AbortSignal)
   if (!isContributionCalendar(data)) {
     throw new GitHubApiError(502, 'Invalid contribution calendar received.')
   }
+  return data
+}
+
+
+export async function fetchCommitActivity(username: string, signal?: AbortSignal): Promise<CommitActivity> {
+  if (!isValidUsername(username)) throw new GitHubApiError(400, 'Enter a valid GitHub username.')
+  const response = await fetch(
+    `/api/v1/github/users/${encodeURIComponent(username)}/commit-activity`,
+    { signal, headers: { Accept: 'application/json' } },
+  )
+  if (!response.ok) {
+    let message = 'Unable to load commit activity.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch {
+      // Keep the fallback message.
+    }
+    throw new GitHubApiError(response.status, message)
+  }
+  const data: unknown = await response.json()
+  if (!isCommitActivity(data)) throw new GitHubApiError(502, 'Invalid commit activity received.')
   return data
 }

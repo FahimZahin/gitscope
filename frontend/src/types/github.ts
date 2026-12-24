@@ -48,3 +48,16 @@ export interface ContributionCalendar {
   totalContributions: number
   days: ContributionDay[]
 }
+
+export interface CommitActivityMonth {
+  month: string
+  commits: number
+  repositories: number
+  restrictedContributions: number
+  partial: boolean
+}
+
+export interface CommitActivity {
+  asOf: string
+  months: CommitActivityMonth[]
+}
