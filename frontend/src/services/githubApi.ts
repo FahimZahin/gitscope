@@ -2,7 +2,9 @@ import type {
   DeveloperProfile,
   ApiErrorResponse,
   RepositoryOverview,
+  ContributionCalendar,
 } from '../types/github'
+import { isContributionCalendar } from '../utils/contributionAnalytics'
 
 export class GitHubApiError extends Error {
   status: number
@@ -111,5 +113,30 @@ export async function fetchRepositories(
     throw new GitHubApiError(502, 'Invalid repository data received.')
   }
 
+  return data
+}
+
+
+export async function fetchContributions(username: string, signal?: AbortSignal): Promise<ContributionCalendar> {
+  if (!isValidUsername(username)) throw new GitHubApiError(400, 'Enter a valid GitHub username.')
+  const response = await fetch(
+    `/api/v1/github/users/${encodeURIComponent(username)}/contributions`,
+    { signal, headers: { Accept: 'application/json' } },
+  )
+  if (!response.ok) {
+    let message = 'Unable to load contributions.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch {
+      // Keep fallback message for non-JSON responses.
+    }
+    throw new GitHubApiError(response.status, message)
+  }
+
+  const data: ContributionCalendar = await response.json()
+  if (!isContributionCalendar(data)) {
+    throw new GitHubApiError(502, 'Invalid contribution calendar received.')
+  }
   return data
 }

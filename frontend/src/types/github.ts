@@ -37,3 +37,14 @@ export interface RepositoryOverview {
   repositories: DeveloperRepository[]
   truncated: boolean
 }
+
+export interface ContributionDay {
+  date: string
+  count: number
+  level: 0 | 1 | 2 | 3 | 4
+}
+
+export interface ContributionCalendar {
+  totalContributions: number
+  days: ContributionDay[]
+}
