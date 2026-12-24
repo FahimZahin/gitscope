@@ -7,6 +7,7 @@ public record DeveloperRepository(
         String language,
         int stars,
         int forks,
+        String createdAt,
         String updatedAt,
         boolean fork,
         boolean archived

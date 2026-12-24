@@ -11,6 +11,7 @@ public record GitHubRepositoryResponse(
         String language,
         @JsonProperty("stargazers_count") int stars,
         @JsonProperty("forks_count") int forks,
+        @JsonProperty("created_at") String createdAt,
         @JsonProperty("updated_at") String updatedAt,
         boolean fork,
         boolean archived,

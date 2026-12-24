@@ -64,7 +64,7 @@ public class GitHubRepositoryService {
                     repositories.add(new DeveloperRepository(
                             repository.id(), repository.name(), repository.description(),
                             repository.language(), repository.stars(), repository.forks(),
-                            repository.updatedAt(), repository.fork(), repository.archived()
+                            repository.createdAt(), repository.updatedAt(), repository.fork(), repository.archived()
                     ));
                 }
             }
