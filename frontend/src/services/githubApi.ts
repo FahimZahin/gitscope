@@ -105,6 +105,7 @@ export async function fetchRepositories(
       && (repo.description === null || typeof repo.description === 'string')
       && (repo.language === null || typeof repo.language === 'string')
       && Number.isSafeInteger(repo.stars) && Number.isSafeInteger(repo.forks)
+      && typeof repo.createdAt === 'string' && Number.isFinite(Date.parse(repo.createdAt))
       && typeof repo.updatedAt === 'string' && Number.isFinite(Date.parse(repo.updatedAt))
       && typeof repo.fork === 'boolean' && typeof repo.archived === 'boolean')) {
     throw new GitHubApiError(502, 'Invalid repository data received.')

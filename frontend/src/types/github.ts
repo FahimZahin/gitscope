@@ -27,6 +27,7 @@ export interface DeveloperRepository {
   language: string | null
   stars: number
   forks: number
+  createdAt: string
   updatedAt: string
   fork: boolean
   archived: boolean
