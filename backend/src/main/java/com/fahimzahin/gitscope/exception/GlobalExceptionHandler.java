@@ -15,6 +15,11 @@ import org.springframework.web.client.RestClientException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(ContributionApiException.class)
+    public ResponseEntity<ApiError> contributionError(ContributionApiException exception) {
+        return error(exception.getStatus(), exception.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> invalidUsername(
             IllegalArgumentException exception
