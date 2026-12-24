@@ -1,6 +1,7 @@
 import type {
   DeveloperProfile,
   ApiErrorResponse,
+  RepositoryOverview,
 } from '../types/github'
 
 export class GitHubApiError extends Error {
@@ -71,4 +72,43 @@ export async function fetchDeveloperProfile(
   }
 
   return profile
+}
+
+export async function fetchRepositories(
+  username: string,
+  signal?: AbortSignal,
+): Promise<RepositoryOverview> {
+  if (!isValidUsername(username)) {
+    throw new GitHubApiError(400, 'Enter a valid GitHub username.')
+  }
+
+  const response = await fetch(
+    `/api/v1/github/users/${encodeURIComponent(username)}/repositories`,
+    { signal, headers: { Accept: 'application/json' } },
+  )
+
+  if (!response.ok) {
+    let message = 'Unable to load repositories.'
+    try {
+      const error: ApiErrorResponse = await response.json()
+      if (typeof error.message === 'string') message = error.message
+    } catch {
+      // Keep the fallback message for non-JSON responses.
+    }
+    throw new GitHubApiError(response.status, message)
+  }
+
+  const data: RepositoryOverview = await response.json()
+  if (!data || !Array.isArray(data.repositories) || typeof data.truncated !== 'boolean'
+    || !data.repositories.every((repo) =>
+      repo && Number.isSafeInteger(repo.id) && typeof repo.name === 'string'
+      && (repo.description === null || typeof repo.description === 'string')
+      && (repo.language === null || typeof repo.language === 'string')
+      && Number.isSafeInteger(repo.stars) && Number.isSafeInteger(repo.forks)
+      && typeof repo.updatedAt === 'string' && Number.isFinite(Date.parse(repo.updatedAt))
+      && typeof repo.fork === 'boolean' && typeof repo.archived === 'boolean')) {
+    throw new GitHubApiError(502, 'Invalid repository data received.')
+  }
+
+  return data
 }

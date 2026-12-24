@@ -1,0 +1,43 @@
+import { useRepositories } from '../../hooks/useRepositories'
+import LanguageChart from './LanguageChart'
+import RepositoryList from './RepositoryList'
+
+export default function RepositoryAnalytics({ username }: { username: string }) {
+  const { data, error, retry } = useRepositories(username)
+
+  if (error) {
+    return (
+      <section role="alert" className="panel p-6">
+        <h2 className="font-semibold">Repository analytics unavailable</h2>
+        <p className="mt-2 text-sm text-muted">{error}</p>
+        <button type="button" onClick={retry} className="mt-4 text-sm font-semibold text-primary hover:underline">
+          Retry repositories
+        </button>
+      </section>
+    )
+  }
+
+  if (!data) {
+    return <section role="status" className="panel p-6 text-sm text-muted">Loading public repositories…</section>
+  }
+
+  return (
+    <section className="space-y-5" aria-label="Live repository analytics">
+      <div>
+        <h2 className="text-lg font-semibold">Live repository analytics</h2>
+        <p className="mt-1 text-sm text-muted">
+          {data.truncated
+            ? 'Showing up to the 300 most recently updated public repositories. Statistics cover only loaded repositories.'
+            : 'Statistics cover all loaded public repositories, including forks and archived projects.'}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <LanguageChart repositories={data.repositories} />
+        <div className="min-w-0 xl:col-span-2">
+          <RepositoryList username={username} repositories={data.repositories} />
+        </div>
+      </div>
+    </section>
+  )
+}

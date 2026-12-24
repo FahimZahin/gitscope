@@ -6,11 +6,14 @@ import {
 } from 'recharts'
 
 import { useReducedMotion } from 'motion/react'
-import { languages } from '../../data/mockAnalytics'
+import type { DeveloperRepository } from '../../types/github'
+import { summarizeLanguages } from '../../utils/repositoryAnalytics'
 
-export default function LanguageChart() {
+export default function LanguageChart({ repositories }: { repositories: DeveloperRepository[] }) {
   const reduceMotion = useReducedMotion()
 
+  const languages = summarizeLanguages(repositories)
+  const top = languages[0]
   const chartData = languages.map((language) => ({
     ...language,
     fill: language.color,
@@ -23,9 +26,12 @@ export default function LanguageChart() {
       </h2>
 
       <p className="mt-1 text-sm text-muted">
-        Code distribution by language
+        Primary language of loaded repositories (excluding unspecified)
       </p>
 
+      {!top ? (
+        <p className="py-12 text-center text-sm text-muted">No language data available.</p>
+      ) : (<>
       <div className="relative mt-3 h-52">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -44,7 +50,7 @@ export default function LanguageChart() {
             />
 
             <Tooltip
-              formatter={(value) => `${value}%`}
+              formatter={(value) => `${value} repositories`}
               contentStyle={{
                 backgroundColor: 'var(--surface)',
                 border: '1px solid var(--border)',
@@ -58,8 +64,8 @@ export default function LanguageChart() {
         </ResponsiveContainer>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold">38%</span>
-          <span className="text-xs text-muted">TypeScript</span>
+          <span className="text-2xl font-bold">{Math.round(top.percentage)}%</span>
+          <span className="text-xs text-muted">{top.name}</span>
         </div>
       </div>
 
@@ -79,18 +85,19 @@ export default function LanguageChart() {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${language.value}%`,
+                  width: `${language.percentage}%`,
                   backgroundColor: language.color,
                 }}
               />
             </div>
 
             <span className="w-10 text-right text-sm font-semibold">
-              {language.value}%
+              {Math.round(language.percentage)}%
             </span>
           </div>
         ))}
       </div>
+      </>)}
     </section>
   )
 }

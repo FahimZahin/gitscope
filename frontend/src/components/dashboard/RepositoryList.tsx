@@ -7,11 +7,20 @@ import {
   Clock3,
 } from 'lucide-react'
 
-import { repositories } from '../../data/mockAnalytics'
+import type { DeveloperRepository } from '../../types/github'
+import { languageColor } from '../../utils/repositoryAnalytics'
 
-export default function RepositoryList() {
+interface RepositoryListProps {
+  username: string
+  repositories: DeveloperRepository[]
+}
+
+const PAGE_SIZE = 10
+
+export default function RepositoryList({ username, repositories }: RepositoryListProps) {
   const [query, setQuery] = useState('')
   const [sortBy, setSortBy] = useState('stars')
+  const [page, setPage] = useState(1)
 
   const filtered = repositories
     .filter((repository) => {
@@ -19,15 +28,20 @@ export default function RepositoryList() {
 
       return (
         repository.name.toLowerCase().includes(term) ||
-        repository.language.toLowerCase().includes(term) ||
-        repository.description.toLowerCase().includes(term)
+        (repository.language ?? '').toLowerCase().includes(term) ||
+        (repository.description ?? '').toLowerCase().includes(term)
       )
     })
     .sort((a, b) => {
       if (sortBy === 'forks') return b.forks - a.forks
+      if (sortBy === 'updated') return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
       if (sortBy === 'name') return a.name.localeCompare(b.name)
       return b.stars - a.stars
     })
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   return (
     <section className="panel overflow-hidden">
@@ -38,7 +52,7 @@ export default function RepositoryList() {
           </h2>
 
           <p className="mt-1 text-sm text-muted">
-            {filtered.length} of {repositories.length} featured repositories
+            {filtered.length} of {repositories.length} loaded public repositories
           </p>
         </div>
 
@@ -51,7 +65,7 @@ export default function RepositoryList() {
 
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setQuery(event.target.value); setPage(1) }}
               placeholder="Find a repository..."
               aria-label="Filter repositories"
               className="h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm placeholder:text-muted sm:w-56"
@@ -60,21 +74,22 @@ export default function RepositoryList() {
 
           <select
             value={sortBy}
-            onChange={(event) => setSortBy(event.target.value)}
+            onChange={(event) => { setSortBy(event.target.value); setPage(1) }}
             aria-label="Sort repositories"
             className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-content"
           >
             <option value="stars">Most stars</option>
             <option value="forks">Most forks</option>
+            <option value="updated">Recently updated</option>
             <option value="name">Name A-Z</option>
           </select>
         </div>
       </div>
 
       <div className="divide-y divide-border border-t border-border">
-        {filtered.map((repository) => (
+        {visible.map((repository) => (
           <article
-            key={repository.name}
+            key={repository.id}
             className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-surface-hover sm:px-6 lg:flex-row lg:items-center"
           >
             <div className="min-w-0 flex-1">
@@ -82,16 +97,23 @@ export default function RepositoryList() {
                 <BookOpen size={17} className="text-muted" />
 
                 <h3 className="break-all text-sm font-semibold text-primary">
-                  {repository.name}
+                  <a
+                    href={`https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(repository.name)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:underline"
+                  >
+                    {repository.name}
+                  </a>
                 </h3>
 
                 <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
-                  Public
+                  {repository.archived ? 'Archived' : repository.fork ? 'Fork' : 'Public'}
                 </span>
               </div>
 
               <p className="mt-2 text-sm leading-5 text-muted">
-                {repository.description}
+                {repository.description || 'No description provided.'}
               </p>
             </div>
 
@@ -99,9 +121,9 @@ export default function RepositoryList() {
               <span className="flex items-center gap-2 lg:w-28">
                 <span
                   className="size-2.5 rounded-full"
-                  style={{ backgroundColor: repository.color }}
+                  style={{ backgroundColor: languageColor(repository.language) }}
                 />
-                {repository.language}
+                {repository.language ?? 'Not specified'}
               </span>
 
               <span className="flex items-center gap-1.5 lg:w-14">
@@ -116,7 +138,7 @@ export default function RepositoryList() {
 
               <span className="flex items-center gap-1.5 lg:w-28">
                 <Clock3 size={14} />
-                {repository.updated}
+                {new Date(repository.updatedAt).toLocaleDateString('en-US')}
               </span>
             </div>
           </article>
@@ -126,11 +148,11 @@ export default function RepositoryList() {
           <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
             <Search size={28} className="text-muted" />
 
-            <p className="font-medium">No repositories found</p>
+            <p className="font-medium">{repositories.length ? 'No matching repositories' : 'No public repositories'}</p>
 
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => { setQuery(''); setPage(1) }}
               className="text-sm font-medium text-primary hover:underline"
             >
               Clear search
@@ -138,6 +160,22 @@ export default function RepositoryList() {
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-3 border-t border-border p-5 text-sm">
+          <button type="button" disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+            className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">
+            Previous
+          </button>
+          <span className="text-muted">Page {currentPage} of {totalPages}</span>
+          <button type="button" disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+            className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      )}
     </section>
   )
 }

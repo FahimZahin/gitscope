@@ -20,3 +20,19 @@ export interface ApiErrorResponse {
   message: string
   timestamp: string
 }
+export interface DeveloperRepository {
+  id: number
+  name: string
+  description: string | null
+  language: string | null
+  stars: number
+  forks: number
+  updatedAt: string
+  fork: boolean
+  archived: boolean
+}
+
+export interface RepositoryOverview {
+  repositories: DeveloperRepository[]
+  truncated: boolean
+}

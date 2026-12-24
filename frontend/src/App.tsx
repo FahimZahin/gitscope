@@ -5,8 +5,7 @@ import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
 import StatsGrid from './components/dashboard/StatsGrid'
 import ActivityChart from './components/dashboard/ActivityChart'
-import LanguageChart from './components/dashboard/LanguageChart'
-import RepositoryList from './components/dashboard/RepositoryList'
+import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
@@ -88,7 +87,7 @@ function App() {
               onClick={retry}
               className="text-xs font-medium text-primary hover:underline"
             >
-              Refresh profile
+              Reload profile
             </button>
           </div>
 
@@ -98,7 +97,7 @@ function App() {
 
           <div className="mb-5 mt-8 flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold">
-              Analytics preview
+              Contribution preview
             </h2>
 
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-600 dark:text-amber-400">
@@ -108,19 +107,14 @@ function App() {
           </div>
 
           <p className="mb-5 text-sm text-muted">
-            The charts and featured repositories below use demonstration
-            data independent of the selected developer.
+            This chart uses demonstration data independent of the selected developer.
           </p>
 
-          <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <div className="min-w-0 xl:col-span-2">
-              <ActivityChart />
-            </div>
-
-            <LanguageChart />
+          <div className="mb-8">
+            <ActivityChart />
           </div>
 
-          <RepositoryList />
+          <RepositoryAnalytics key={profile.username} username={profile.username} />
         </>
       )}
 
