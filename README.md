@@ -29,13 +29,13 @@ Under active development.
 - [x] React and TypeScript setup
 - [x] Spring Boot setup
 - [x] Development proxy configuration
-- [ ] Responsive dashboard
-- [ ] Dark and light themes
-- [ ] GitHub API integration
-- [ ] Developer profile analytics
-- [ ] Repository analytics
+- [x] Responsive dashboard
+- [x] Dark and light themes
+- [x] GitHub API integration
+- [x] Developer profile analytics
+- [x] Repository analytics (public repositories)
 - [ ] Contribution heatmap
-- [ ] Programming language analytics
+- [x] Primary language breakdown by repository count
 - [ ] Commit frequency analysis
 - [ ] Developer comparison
 - [ ] GitHub authentication
@@ -58,7 +58,7 @@ Under active development.
 ### Prerequisites
 
 - Java 21
-- Node.js
+- Node.js 24 LTS (includes native TypeScript support for tests)
 - npm
 - Git
 
@@ -90,11 +90,25 @@ Open another terminal at the repository root.
 | Backend | http://127.0.0.1:8082 |
 | Health Check | http://127.0.0.1:8082/actuator/health |
 
+## Repository analytics
+
+The overview loads public repositories for the selected GitHub username using
+`GET /api/v1/github/users/{username}/repositories`. The backend caches results
+for five minutes and requests at most three pages of 100 repositories ordered
+by latest update. A visible notice identifies truncated results.
+
+The language chart counts each loaded repository's primary language; it is
+not a measure of source-code bytes. Unclassified repositories are excluded from
+the percentage denominator. Contribution activity remains a labeled demo.
+
+Repository analytics load independently so failures do not hide profile statistics.
+
 ## Testing
 
 Run frontend verification from the frontend directory.
 
     npm.cmd run lint
+    npm.cmd test
     npm.cmd run build
 
 Run backend verification from the backend directory.
