@@ -1,8 +1,13 @@
 import { useRepositories } from '../../hooks/useRepositories'
 import LanguageChart from './LanguageChart'
 import RepositoryList from './RepositoryList'
+import RepositorySummary from './RepositorySummary'
+import RepositoryTimeline from './RepositoryTimeline'
 
-export default function RepositoryAnalytics({ username }: { username: string }) {
+export default function RepositoryAnalytics({ username, view }: {
+  username: string
+  view: 'overview' | 'repositories' | 'languages'
+}) {
   const { data, error, retry } = useRepositories(username)
 
   if (error) {
@@ -32,12 +37,24 @@ export default function RepositoryAnalytics({ username }: { username: string }) 
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <LanguageChart repositories={data.repositories} />
-        <div className="min-w-0 xl:col-span-2">
-          <RepositoryList username={username} repositories={data.repositories} />
+      {view !== 'languages' && (
+        <RepositorySummary username={username} repositories={data.repositories} />
+      )}
+
+      {view === 'repositories' && <RepositoryTimeline repositories={data.repositories} />}
+
+      {view === 'overview' ? (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <LanguageChart repositories={data.repositories} />
+          <div className="min-w-0 xl:col-span-2">
+            <RepositoryList username={username} repositories={data.repositories} />
+          </div>
         </div>
-      </div>
+      ) : view === 'languages' ? (
+        <LanguageChart repositories={data.repositories} />
+      ) : (
+        <RepositoryList username={username} repositories={data.repositories} />
+      )}
     </section>
   )
 }

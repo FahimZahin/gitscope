@@ -8,7 +8,10 @@ import {
 } from 'lucide-react'
 
 import type { DeveloperRepository } from '../../types/github'
-import { languageColor } from '../../utils/repositoryAnalytics'
+import {
+  defaultRepositoryFilters, filterRepositories, languageColor,
+  type RepositoryFilters, type RepositoryKind, type RepositoryStatus, type RepositorySort,
+} from '../../utils/repositoryAnalytics'
 
 interface RepositoryListProps {
   username: string
@@ -18,26 +21,22 @@ interface RepositoryListProps {
 const PAGE_SIZE = 10
 
 export default function RepositoryList({ username, repositories }: RepositoryListProps) {
-  const [query, setQuery] = useState('')
-  const [sortBy, setSortBy] = useState('stars')
+  const [filters, setFilters] = useState<RepositoryFilters>(defaultRepositoryFilters)
   const [page, setPage] = useState(1)
+  const languages = [...new Set(repositories.flatMap((repository) =>
+    repository.language ? [repository.language] : [],
+  ))].sort((a, b) => a.localeCompare(b))
+  const filtered = filterRepositories(repositories, filters)
 
-  const filtered = repositories
-    .filter((repository) => {
-      const term = query.trim().toLowerCase()
+  function updateFilter<K extends keyof RepositoryFilters>(key: K, value: RepositoryFilters[K]) {
+    setFilters((previous) => ({ ...previous, [key]: value }))
+    setPage(1)
+  }
 
-      return (
-        repository.name.toLowerCase().includes(term) ||
-        (repository.language ?? '').toLowerCase().includes(term) ||
-        (repository.description ?? '').toLowerCase().includes(term)
-      )
-    })
-    .sort((a, b) => {
-      if (sortBy === 'forks') return b.forks - a.forks
-      if (sortBy === 'updated') return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
-      if (sortBy === 'name') return a.name.localeCompare(b.name)
-      return b.stars - a.stars
-    })
+  function resetFilters() {
+    setFilters(defaultRepositoryFilters)
+    setPage(1)
+  }
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -64,8 +63,8 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
             />
 
             <input
-              value={query}
-              onChange={(event) => { setQuery(event.target.value); setPage(1) }}
+              value={filters.query}
+              onChange={(event) => updateFilter('query', event.target.value)}
               placeholder="Find a repository..."
               aria-label="Filter repositories"
               className="h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm placeholder:text-muted sm:w-56"
@@ -73,17 +72,44 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
           </div>
 
           <select
-            value={sortBy}
-            onChange={(event) => { setSortBy(event.target.value); setPage(1) }}
+            value={filters.sort}
+            onChange={(event) => updateFilter('sort', event.target.value as RepositorySort)}
             aria-label="Sort repositories"
             className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-content"
           >
             <option value="stars">Most stars</option>
             <option value="forks">Most forks</option>
             <option value="updated">Recently updated</option>
+            <option value="created">Recently created</option>
             <option value="name">Name A-Z</option>
           </select>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-border px-5 py-4 sm:px-6">
+        <select aria-label="Filter by language" value={filters.language}
+          onChange={(event) => updateFilter('language', event.target.value)}
+          className="min-w-0 max-w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">
+          <option value="">All languages</option>
+          {languages.map((language) => <option key={language} value={language}>{language}</option>)}
+        </select>
+        <select aria-label="Filter repository origin" value={filters.kind}
+          onChange={(event) => updateFilter('kind', event.target.value as RepositoryKind)}
+          className="rounded-xl border border-border bg-background px-3 py-2 text-sm">
+          <option value="all">All origins</option>
+          <option value="original">Original</option>
+          <option value="forked">Forked</option>
+        </select>
+        <select aria-label="Filter archive status" value={filters.status}
+          onChange={(event) => updateFilter('status', event.target.value as RepositoryStatus)}
+          className="rounded-xl border border-border bg-background px-3 py-2 text-sm">
+          <option value="all">All statuses</option>
+          <option value="active">Non-archived</option>
+          <option value="archived">Archived</option>
+        </select>
+        <button type="button" onClick={resetFilters} className="text-xs font-semibold text-primary hover:underline">
+          Reset filters
+        </button>
       </div>
 
       <div className="divide-y divide-border border-t border-border">
@@ -108,8 +134,9 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
                 </h3>
 
                 <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
-                  {repository.archived ? 'Archived' : repository.fork ? 'Fork' : 'Public'}
+                  {repository.fork ? 'Fork' : 'Original'}
                 </span>
+                {repository.archived && <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400">Archived</span>}
               </div>
 
               <p className="mt-2 text-sm leading-5 text-muted">
@@ -152,10 +179,10 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
 
             <button
               type="button"
-              onClick={() => { setQuery(''); setPage(1) }}
+              onClick={resetFilters}
               className="text-sm font-medium text-primary hover:underline"
             >
-              Clear search
+              Clear filters
             </button>
           </div>
         )}

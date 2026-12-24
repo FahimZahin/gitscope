@@ -26,22 +26,27 @@ const navigation = [
   { name: 'Compare', icon: GitCompare },
   { name: 'Saved profiles', icon: Bookmark },
   { name: 'Settings', icon: Settings },
-]
+] as const
+
+export type DashboardPage = (typeof navigation)[number]['name']
 
 type DashboardLayoutProps = {
   children: ReactNode
+  active: DashboardPage
+  onNavigate: (page: DashboardPage) => void
   themeControl?: ReactNode
   onSearch: (username: string) => void
 }
 
 export default function DashboardLayout({
   children,
+  active,
+  onNavigate,
   themeControl,
   onSearch,
 }: DashboardLayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [active, setActive] = useState('Overview')
   const [username, setUsername] = useState('')
   const [error, setError] = useState('')
 
@@ -58,7 +63,7 @@ export default function DashboardLayout({
 
     setError('')
     onSearch(value)
-    setActive('Overview')
+    onNavigate('Overview')
     setUsername('')
   }
 
@@ -127,7 +132,7 @@ export default function DashboardLayout({
                 aria-label={item.name}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => {
-                  setActive(item.name)
+                  onNavigate(item.name)
                   setMobileOpen(false)
                 }}
                 className={cn(
@@ -269,7 +274,7 @@ export default function DashboardLayout({
             </p>
           </div>
 
-          {active === 'Overview' ? (
+          {(['Overview', 'Repositories', 'Languages'] as DashboardPage[]).includes(active) ? (
             children
           ) : (
             <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">
