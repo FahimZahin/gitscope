@@ -5,6 +5,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -77,6 +80,51 @@ class GitHubContributionServiceTests {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void acceptsWeekAligned370DayCalendarReportedByGitHub() throws IOException {
+        HttpServer server = server(weekAlignedCalendar(370), new AtomicInteger(), new AtomicReference<>());
+        try {
+            var result = service(server).getContributions("octocat");
+            assertEquals(370, result.days().size());
+            assertEquals(389, result.totalContributions());
+            assertEquals("2025-12-21", result.days().getFirst().date());
+            assertEquals("2026-12-25", result.days().getLast().date());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void rejectsCalendarBeyond54Weeks() throws IOException {
+        HttpServer server = server(weekAlignedCalendar(379), new AtomicInteger(), new AtomicReference<>());
+        try {
+            var error = assertThrows(ContributionApiException.class, () -> service(server).getContributions("octocat"));
+            assertEquals(502, error.getStatus());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    // Synthetic fixture reproduces the reported date range and total, not actual daily activity.
+    private String weekAlignedCalendar(int dayCount) {
+        LocalDate start = LocalDate.of(2025, 12, 21);
+        List<String> weeks = new ArrayList<>();
+        for (int offset = 0; offset < dayCount; offset += 7) {
+            List<String> days = new ArrayList<>();
+            for (int i = offset; i < Math.min(offset + 7, dayCount); i++) {
+                days.add("""
+                        {"date":"%s","contributionCount":%d,"contributionLevel":"FIRST_QUARTILE"}
+                        """.formatted(start.plusDays(i), i < 19 ? 2 : 1));
+            }
+            weeks.add("{\"contributionDays\":[" + String.join(",", days) + "]}");
+        }
+        return """
+                {"data":{"user":{"contributionsCollection":{"contributionCalendar":{
+                  "totalContributions": %d, "weeks": [%s]
+                }}}}}
+                """.formatted(dayCount + Math.min(dayCount, 19), String.join(",", weeks));
     }
 
     private HttpServer server(String json, AtomicInteger calls, AtomicReference<String> request) throws IOException {

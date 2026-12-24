@@ -21,6 +21,9 @@ import org.springframework.web.client.RestClient;
 
 @Service
 public class GitHubContributionService {
+    // GitHub can include leading days to align its annual calendar to whole weeks.
+    // Bound the response to 54 weeks, including leap years and week padding.
+    private static final int MAX_CALENDAR_DAYS = 54 * 7;
     private static final String QUERY = """
             query ContributionCalendar($login: String!) {
               user(login: $login) {
@@ -117,8 +120,8 @@ public class GitHubContributionService {
                 }
             }
         }
-        if (days.isEmpty() || days.size() > 367
-                || ChronoUnit.DAYS.between(days.firstKey(), days.lastKey()) > 366
+        if (days.isEmpty() || days.size() > MAX_CALENDAR_DAYS
+                || ChronoUnit.DAYS.between(days.firstKey(), days.lastKey()) >= MAX_CALENDAR_DAYS
                 || days.values().stream().mapToLong(ContributionDay::count).sum() != calendar.totalContributions()) {
             throw invalidCalendar();
         }

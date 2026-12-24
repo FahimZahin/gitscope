@@ -115,6 +115,8 @@ All totals refer to the loaded public repository set, including forks and archiv
 The Overview and Contributions pages use
 `GET /api/v1/github/users/{username}/contributions` to retrieve the last year of
 daily contribution counts and intensity levels provided by GitHub's GraphQL API.
+GitHub may include leading calendar days for week alignment; validation accepts
+up to 54 weeks of dates while preserving the entire returned calendar.
 The backend caches results for five minutes. The calendar shows actual contribution
 counts, active days, the longest consecutive streak within the returned calendar,
 and the highest activity day. Missing days are not treated as zero.

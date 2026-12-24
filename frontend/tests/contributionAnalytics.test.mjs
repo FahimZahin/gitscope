@@ -35,3 +35,29 @@ test('calendar validation rejects invalid dates, duplicates, levels and totals',
   assert.equal(isContributionCalendar({ totalContributions: 0, days: [] }), false)
   assert.equal(isContributionCalendar({ totalContributions: 6, days: [day('2020-01-01', 3), day('2026-01-01', 3)] }), false)
 })
+
+
+// Synthetic daily counts reproduce the user's reported aggregate and exact date range.
+function weekAlignedCalendar(length) {
+  const start = Date.parse('2025-12-21')
+  const days = Array.from({ length }, (_, index) =>
+    day(new Date(start + index * 86_400_000).toISOString().slice(0, 10), index < 19 ? 2 : 1))
+  return { totalContributions: days.reduce((sum, item) => sum + item.count, 0), days }
+}
+
+test('accepts the 370-day week-aligned response and preserves all 389 contributions', () => {
+  const actualShape = weekAlignedCalendar(370)
+  assert.equal(actualShape.days.at(-1).date, '2026-12-25')
+  assert.equal(actualShape.totalContributions, 389)
+  assert.equal(isContributionCalendar(actualShape), true)
+  assert.equal(buildContributionWeeks(actualShape.days).length, 53)
+  assert.equal(summarizeContributions(actualShape.days).total, 389)
+})
+
+test('accepts up to 54 weeks but rejects larger or excessively sparse ranges', () => {
+  assert.equal(isContributionCalendar(weekAlignedCalendar(378)), true)
+  assert.equal(isContributionCalendar(weekAlignedCalendar(379)), false)
+  assert.equal(isContributionCalendar({ totalContributions: 2, days: [
+    day('2025-12-21', 1), day('2027-01-03', 1),
+  ] }), false)
+})

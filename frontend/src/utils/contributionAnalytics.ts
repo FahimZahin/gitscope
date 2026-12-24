@@ -1,6 +1,8 @@
 import type { ContributionDay, ContributionCalendar } from '../types/github'
 
 const DAY = 86_400_000
+// Match the backend's 54-week bound, allowing GitHub's week-aligned padding.
+const MAX_CALENDAR_DAYS = 54 * 7
 
 export function isContributionDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -62,12 +64,12 @@ export function isContributionCalendar(value: unknown): value is ContributionCal
   if (!value || typeof value !== 'object') return false
   const data = value as ContributionCalendar
   return Number.isSafeInteger(data.totalContributions) && data.totalContributions >= 0
-    && Array.isArray(data.days) && data.days.length > 0 && data.days.length <= 367
+    && Array.isArray(data.days) && data.days.length > 0 && data.days.length <= MAX_CALENDAR_DAYS
     && data.days.every((day) => day && isContributionDate(day.date)
       && Number.isSafeInteger(day.count) && day.count >= 0
       && Number.isInteger(day.level) && day.level >= 0 && day.level <= 4
       && (day.count === 0) === (day.level === 0))
     && new Set(data.days.map((day) => day.date)).size === data.days.length
     && data.days.reduce((total, day) => total + day.count, 0) === data.totalContributions
-    && Math.max(...data.days.map((day) => Date.parse(day.date))) - Math.min(...data.days.map((day) => Date.parse(day.date))) <= 366 * DAY
+    && Math.max(...data.days.map((day) => Date.parse(day.date))) - Math.min(...data.days.map((day) => Date.parse(day.date))) < MAX_CALENDAR_DAYS * DAY
 }
