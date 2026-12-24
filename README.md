@@ -34,7 +34,7 @@ Under active development.
 - [x] GitHub API integration
 - [x] Developer profile analytics
 - [x] Repository analytics (public repositories)
-- [ ] Contribution heatmap
+- [x] Contribution heatmap
 - [x] Primary language breakdown by repository count
 - [ ] Commit frequency analysis
 - [ ] Developer comparison
@@ -99,7 +99,7 @@ by latest update. A visible notice identifies truncated results.
 
 The language chart counts each loaded repository's primary language; it is
 not a measure of source-code bytes. Unclassified repositories are excluded from
-the percentage denominator. Contribution activity remains a labeled demo.
+the percentage denominator. Contribution activity uses the authenticated GitHub GraphQL contribution calendar.
 
 Repository analytics load independently so failures do not hide profile statistics.
 The Overview and dedicated Repositories page show total received stars and forks,
@@ -109,6 +109,23 @@ pagination and a 3/6/12-month UTC timeline. The timeline counts each repository'
 creation and latest update dates once, not historical commits or update events.
 The Languages page displays the same primary-language breakdown.
 All totals refer to the loaded public repository set, including forks and archives.
+
+## Contribution analytics
+
+The Overview and Contributions pages use
+`GET /api/v1/github/users/{username}/contributions` to retrieve the last year of
+daily contribution counts and intensity levels provided by GitHub's GraphQL API.
+The backend caches results for five minutes. The calendar shows actual contribution
+counts, active days, the longest consecutive streak within the returned calendar,
+and the highest activity day. Missing days are not treated as zero.
+
+GraphQL requires GitHub authentication. Build the backend and use the existing
+`scripts/Start-Backend.ps1` script from the repository root after signing in with
+GitHub CLI. The token stays on the backend, and unauthenticated startup still
+supports profile and repository analytics but cannot load the contribution calendar.
+Calendar counts can include restricted contributions visible to the authenticated
+account. Keep the development service bound to localhost; these are not commit-only
+counts. GitHub may restrict visibility or delay contribution updates.
 
 ## Testing
 
