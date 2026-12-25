@@ -4,6 +4,7 @@ import com.fahimzahin.gitscope.dto.DeveloperProfile;
 import com.fahimzahin.gitscope.dto.GitHubUserResponse;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.time.Duration;
@@ -32,8 +33,8 @@ public class GitHubProfileService {
         String cacheKey = GitHubUsername.normalize(username);
 
         return profileCache.get(
-                cacheKey,
-                this::fetchFromGitHub
+                GitHubCredentials.cacheKey(cacheKey),
+                ignored -> fetchFromGitHub(cacheKey)
         );
     }
 

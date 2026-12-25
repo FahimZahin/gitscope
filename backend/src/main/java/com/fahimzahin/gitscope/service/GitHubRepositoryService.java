@@ -4,6 +4,7 @@ import com.fahimzahin.gitscope.dto.DeveloperRepository;
 import com.fahimzahin.gitscope.dto.GitHubRepositoryResponse;
 import com.fahimzahin.gitscope.dto.RepositoryOverview;
 import com.github.benmanes.caffeine.cache.Cache;
+import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.time.Duration;
@@ -32,7 +33,8 @@ public class GitHubRepositoryService {
     }
 
     public RepositoryOverview getRepositories(String username) {
-        return cache.get(GitHubUsername.normalize(username), this::fetchRepositories);
+        String login = GitHubUsername.normalize(username);
+        return cache.get(GitHubCredentials.cacheKey(login), ignored -> fetchRepositories(login));
     }
 
     private RepositoryOverview fetchRepositories(String username) {

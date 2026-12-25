@@ -5,6 +5,7 @@ import com.fahimzahin.gitscope.dto.ContributionDay;
 import com.fahimzahin.gitscope.dto.GitHubContributionResponse;
 import com.fahimzahin.gitscope.exception.ContributionApiException;
 import com.github.benmanes.caffeine.cache.Cache;
+import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -13,7 +14,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -40,25 +41,29 @@ public class GitHubContributionService {
             """;
 
     private final RestClient client;
-    private final boolean authenticated;
+    private final GitHubCredentials credentials;
     private final Cache<String, ContributionCalendar> cache = Caffeine.newBuilder()
             .maximumSize(100)
             .expireAfterWrite(Duration.ofMinutes(5))
             .build();
 
-    public GitHubContributionService(RestClient githubRestClient,
-                                     @Value("${GITSCOPE_GITHUB_TOKEN:}") String token) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public GitHubContributionService(RestClient githubRestClient, GitHubCredentials credentials) {
         this.client = githubRestClient;
-        this.authenticated = token != null && !token.isBlank();
+        this.credentials = credentials;
+    }
+
+    GitHubContributionService(RestClient client, String token) {
+        this(client, GitHubCredentials.local(token));
     }
 
     public ContributionCalendar getContributions(String username) {
         String key = GitHubUsername.normalize(username);
-        if (!authenticated) {
+        if (!credentials.authenticated()) {
             throw new ContributionApiException(503,
-                    "Contribution analytics require authenticated backend startup.");
+                    "Contribution analytics require GitHub sign-in or authenticated local backend startup.");
         }
-        return cache.get(key, this::fetchCalendar);
+        return cache.get(GitHubCredentials.cacheKey(key), ignored -> fetchCalendar(key));
     }
 
     private ContributionCalendar fetchCalendar(String login) {
@@ -71,7 +76,7 @@ public class GitHubContributionService {
                     .retrieve()
                     .body(GitHubContributionResponse.class);
         } catch (HttpClientErrorException.Unauthorized exception) {
-            throw new ContributionApiException(503, "GitHub authentication failed. Reauthenticate GitHub CLI and restart the backend.");
+            throw new ContributionApiException(503, "GitHub authentication failed. Sign in again or reauthenticate GitHub CLI and restart the local backend.");
         }
 
         if (result == null) throw invalidCalendar();

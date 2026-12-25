@@ -4,6 +4,7 @@ import com.fahimzahin.gitscope.dto.CommitActivity;
 import com.fahimzahin.gitscope.dto.GitHubCommitActivityResponse;
 import com.fahimzahin.gitscope.exception.ContributionApiException;
 import com.github.benmanes.caffeine.cache.Cache;
+import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -26,7 +27,7 @@ import org.springframework.web.client.RestClient;
 public class GitHubCommitActivityService {
     private static final int MONTHS = 12;
     private final RestClient client;
-    private final boolean authenticated;
+    private final GitHubCredentials credentials;
     private final Clock clock;
     private final Cache<String, CommitActivity> cache = Caffeine.newBuilder()
             .maximumSize(100)
@@ -35,24 +36,28 @@ public class GitHubCommitActivityService {
 
     @Autowired
     public GitHubCommitActivityService(RestClient githubRestClient,
-                                      @Value("${GITSCOPE_GITHUB_TOKEN:}") String token) {
-        this(githubRestClient, token, Clock.systemUTC());
+                                      GitHubCredentials credentials) {
+        this(githubRestClient, credentials, Clock.systemUTC());
     }
 
     GitHubCommitActivityService(RestClient client, String token, Clock clock) {
+        this(client, GitHubCredentials.local(token), clock);
+    }
+
+    private GitHubCommitActivityService(RestClient client, GitHubCredentials credentials, Clock clock) {
         this.client = client;
-        this.authenticated = token != null && !token.isBlank();
+        this.credentials = credentials;
         this.clock = clock;
     }
 
     public CommitActivity getActivity(String username) {
         String key = GitHubUsername.normalize(username);
-        if (!authenticated) {
-            throw new ContributionApiException(503, "Commit analytics require authenticated backend startup.");
+        if (!credentials.authenticated()) {
+            throw new ContributionApiException(503, "Commit analytics require GitHub sign-in or authenticated local backend startup.");
         }
         Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS);
         YearMonth current = YearMonth.from(now.atOffset(ZoneOffset.UTC));
-        return cache.get(key + ":" + current, ignored -> fetchActivity(key, now, current));
+        return cache.get(GitHubCredentials.cacheKey(key) + ":" + current, ignored -> fetchActivity(key, now, current));
     }
 
     private CommitActivity fetchActivity(String login, Instant now, YearMonth current) {
@@ -82,7 +87,7 @@ public class GitHubCommitActivityService {
                     .body(Map.of("query", query, "variables", variables))
                     .retrieve().body(GitHubCommitActivityResponse.class);
         } catch (HttpClientErrorException.Unauthorized exception) {
-            throw new ContributionApiException(503, "GitHub authentication failed. Reauthenticate GitHub CLI and restart the backend.");
+            throw new ContributionApiException(503, "GitHub authentication failed. Sign in again or reauthenticate GitHub CLI and restart the local backend.");
         }
         if (result == null) throw invalidActivity();
         if (result.errors() != null && !result.errors().isEmpty()) {

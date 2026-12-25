@@ -2,11 +2,11 @@ package com.fahimzahin.gitscope.config;
 
 import java.time.Duration;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
@@ -14,13 +14,14 @@ public class GitHubClientConfig {
 
     @Bean
     public RestClient githubRestClient(
-            @Value("${GITSCOPE_GITHUB_TOKEN:}") String token
+            GitHubCredentials credentials
     ) {
 
-        SimpleClientHttpRequestFactory factory =
-                new SimpleClientHttpRequestFactory();
+        JdkClientHttpRequestFactory factory =
+                new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(5))
+                        .followRedirects(java.net.http.HttpClient.Redirect.NEVER).build());
 
-        factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(15));
 
         RestClient.Builder builder = RestClient.builder()
@@ -35,11 +36,11 @@ public class GitHubClientConfig {
                         "GitScope"
                 );
 
-        if (token != null && !token.isBlank()) {
-            builder.defaultHeaders(
-                    headers -> headers.setBearerAuth(token.trim())
-            );
-        }
+        builder.requestInterceptor((request, body, execution) -> {
+            String token = credentials.token();
+            if (!token.isBlank()) request.getHeaders().setBearerAuth(token);
+            return execution.execute(request, body);
+        });
 
         return builder.build();
     }
