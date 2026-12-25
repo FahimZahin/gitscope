@@ -122,7 +122,7 @@ The backend caches results for five minutes. The calendar shows actual contribut
 counts, active days, the longest consecutive streak within the returned calendar,
 and the highest activity day. Missing days are not treated as zero.
 
-GraphQL requires GitHub authentication. Build the backend and use the existing
+GraphQL requires GitHub authentication. Sign in via GitHub OAuth (see below), or build the backend and use the existing
 `scripts/Start-Backend.ps1` script from the repository root after signing in with
 GitHub CLI. The token stays on the backend, and unauthenticated startup still
 supports profile and repository analytics but cannot load the contribution calendar.
@@ -143,7 +143,7 @@ Counts are contributions visible to the authenticated viewer, not a full Git
 history audit. The API returns per-month repository counts and restricted
 contribution counts separately. Restricted activity cannot be assumed to be
 commits. Failed or incomplete upstream responses produce an error, not fake zero
-months. Like the heatmap, this requires authenticated backend startup.
+months. Like the heatmap, this requires GitHub OAuth sign-in or authenticated local startup.
 
 ## Developer comparison
 
@@ -159,7 +159,7 @@ commit months. A minus B is a numeric difference, not a developer quality score.
 Repository differences are withheld if either repository list is truncated.
 Unavailable sources remain separate from genuine zero counts, failed profile
 lookups skip only that developer, and HTTP 429 stops remaining requests.
-Contribution and commit comparisons still require authenticated backend startup.
+Contribution and commit comparisons require GitHub OAuth sign-in or authenticated local startup.
 
 ## Saved profiles
 
@@ -175,6 +175,54 @@ GitHub avatar URL and bookmark time are stored; no credentials or analytics
 snapshots are retained. If browser storage is unavailable, bookmarks work for
 the current session and show a warning. Bookmarks do not yet sync between devices
 or accounts. Clearing browser site data removes persistent bookmarks.
+
+## GitHub OAuth authentication
+
+GitScope supports optional account sign-in using GitHub's OAuth authorization code
+flow. Create a GitHub OAuth App under Settings → Developer settings → OAuth Apps.
+For the default Vite development URL, use:
+
+- Application name: GitScope Local
+- Homepage URL: `http://127.0.0.1:5174/`
+- Authorization callback URL: `http://127.0.0.1:5174/api/auth/github/callback`
+
+Generate a client secret and set the two environment variables in the backend
+PowerShell terminal only. Never place the secret in frontend variables, files,
+Git commits, or screenshots. From the repository root, after building the backend:
+
+    $env:GITSCOPE_GITHUB_CLIENT_ID = Read-Host "GitHub OAuth Client ID"
+    $Secret = Read-Host "GitHub OAuth Client Secret" -AsSecureString
+    $env:GITSCOPE_GITHUB_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $Secret).Password
+    Remove-Variable Secret
+    try { java -jar .\backend\target\gitscope-0.0.1-SNAPSHOT.jar } finally { Remove-Item Env:GITSCOPE_GITHUB_CLIENT_ID, Env:GITSCOPE_GITHUB_CLIENT_SECRET -ErrorAction SilentlyContinue }
+
+In a separate terminal, start the frontend and open exactly
+`http://127.0.0.1:5174/` (not localhost or another port). Click Sign in.
+The Vite proxy forwards all /api requests to the backend. The Settings page shows
+the signed-in account, My profile, and Sign out. Sign out invalidates the
+GitScope session but does not revoke GitHub authorization or sign out of GitHub
+itself; revocation is available in GitHub's Authorized OAuth Apps settings.
+
+OAuth requests only the `read:user` scope (no repository write or private
+repository scope). GitHub may limit contributions visible to that permission.
+State and S256 PKCE protect the OAuth callback; state expires after ten minutes
+and is consumed on callback. The access token stays in server memory, the session
+ID rotates on login, logout requires a CSRF token, and the session cookie is
+HttpOnly and SameSite=Lax. Sessions expire after 30 minutes without requests or
+when the backend restarts. API responses use no-store and analytics cache keys
+are isolated per OAuth login. Bookmarks and search history remain browser-local.
+
+The existing CLI token script remains usable when neither OAuth credential is
+configured. If either OAuth variable is set, the CLI fallback is disabled so
+anonymous users cannot access a developer's CLI token. In OAuth mode, unsigned
+users can still search public profiles and repositories subject to GitHub limits.
+
+This is a localhost development setup, not a hardened production deployment.
+For any public deployment use HTTPS, set `GITSCOPE_COOKIE_SECURE=true`, register a
+matching HTTPS callback and set `GITSCOPE_GITHUB_CALLBACK_URL`, serve frontend and
+API from one origin, and review session storage, rate limiting, proxy settings,
+and secret management before exposing the service. The OAuth app secret and
+tokens must never be committed.
 
 ## Testing
 
