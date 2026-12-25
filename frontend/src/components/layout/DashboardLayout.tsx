@@ -270,11 +270,11 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              Explore your GitHub activity and development progress.
+              {active === 'Compare' ? 'Explore two GitHub profiles side by side.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 
-          {(['Overview', 'Repositories', 'Languages', 'Contributions'] as DashboardPage[]).includes(active) ? (
+          {(['Overview', 'Repositories', 'Languages', 'Contributions', 'Compare'] as DashboardPage[]).includes(active) ? (
             children
           ) : (
             <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">
