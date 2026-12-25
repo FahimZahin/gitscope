@@ -37,7 +37,7 @@ Under active development.
 - [x] Contribution heatmap
 - [x] Primary language breakdown by repository count
 - [x] Commit frequency analysis
-- [ ] Developer comparison
+- [x] Developer comparison
 - [ ] GitHub authentication
 - [ ] PostgreSQL integration
 - [ ] Exportable reports
@@ -143,6 +143,22 @@ history audit. The API returns per-month repository counts and restricted
 contribution counts separately. Restricted activity cannot be assumed to be
 commits. Failed or incomplete upstream responses produce an error, not fake zero
 months. Like the heatmap, this requires authenticated backend startup.
+
+## Developer comparison
+
+Open Compare and provide two distinct GitHub usernames. The page uses the existing
+profile, repositories, contribution calendar and commit activity APIs sequentially,
+so there is no new backend dependency or endpoint. The initial developer is
+prefilled from the current dashboard profile. Requests start only on form submission
+and can be cancelled.
+
+The page compares public profile counts, loaded repository metrics, primary
+language shares, common reported contribution dates and shared completed UTC
+commit months. A minus B is a numeric difference, not a developer quality score.
+Repository differences are withheld if either repository list is truncated.
+Unavailable sources remain separate from genuine zero counts, failed profile
+lookups skip only that developer, and HTTP 429 stops remaining requests.
+Contribution and commit comparisons still require authenticated backend startup.
 
 ## Testing
 
