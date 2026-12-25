@@ -1,9 +1,15 @@
 import { ExternalLink, UserRound, AlertCircle } from 'lucide-react'
+import type { DeveloperProfile } from '../../types/github'
+import BookmarkButton from '../ui/BookmarkButton'
 import { sectionData, type ComparisonPair } from '../../utils/developerComparison'
 
 const colors = ['bg-indigo-500', 'bg-teal-500']
 
-export default function ComparisonProfiles({ pair }: { pair: ComparisonPair }) {
+export default function ComparisonProfiles({ pair, isSaved, onToggleSave }: {
+  pair: ComparisonPair
+  isSaved: (username: string) => boolean
+  onToggleSave: (profile: DeveloperProfile) => void
+}) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {pair.map((side, index) => {
@@ -28,6 +34,7 @@ export default function ComparisonProfiles({ pair }: { pair: ComparisonPair }) {
                     @{profile.username} <ExternalLink size={13} className="shrink-0" />
                   </a>
                 </div>
+                <BookmarkButton username={profile.username} saved={isSaved(profile.username)} onToggle={() => onToggleSave(profile)} compact />
               </div>
             ) : (
               <div className="flex items-center gap-3">

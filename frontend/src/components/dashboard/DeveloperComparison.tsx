@@ -1,15 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowLeftRight, GitCompare, LoaderCircle, Search } from 'lucide-react'
 import { isValidUsername } from '../../services/githubApi'
+import type { DeveloperProfile } from '../../types/github'
 import { useDeveloperComparison } from '../../hooks/useDeveloperComparison'
 import { validateComparisonNames } from '../../utils/developerComparison'
 import ComparisonProfiles from './ComparisonProfiles'
 import ComparisonMetrics from './ComparisonMetrics'
 import ComparisonCharts from './ComparisonCharts'
 
-export default function DeveloperComparison({ initialUsername }: { initialUsername: string }) {
+export default function DeveloperComparison({ initialUsername, initialOpponent = '', isSaved, onToggleSave }: {
+  initialUsername: string
+  initialOpponent?: string
+  isSaved: (username: string) => boolean
+  onToggleSave: (profile: DeveloperProfile) => void
+}) {
   const [left, setLeft] = useState(initialUsername)
-  const [right, setRight] = useState('')
+  const [right, setRight] = useState(initialOpponent)
   const [error, setError] = useState('')
   const { pair, busy, compare, cancel } = useDeveloperComparison()
 
@@ -67,7 +73,7 @@ export default function DeveloperComparison({ initialUsername }: { initialUserna
       </section>
       {pair ? (
         <>
-          <ComparisonProfiles pair={pair} />
+          <ComparisonProfiles pair={pair} isSaved={isSaved} onToggleSave={onToggleSave} />
           <ComparisonMetrics pair={pair} />
           <ComparisonCharts pair={pair} />
         </>

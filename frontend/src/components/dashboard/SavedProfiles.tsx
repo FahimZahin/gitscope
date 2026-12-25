@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { Bookmark, ExternalLink, GitCompare, Search, Trash2, UserRound } from 'lucide-react'
+import {
+  filterSavedProfiles, profileKey, resolveSavedSelection, SAVED_PROFILES_LIMIT,
+  type SavedProfile, type SavedProfileSort,
+} from '../../utils/savedProfiles'
+
+export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare }: {
+  profiles: SavedProfile[]
+  onOpen: (username: string) => void
+  onRemove: (username: string) => void
+  onCompare: (names: [string, string]) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<SavedProfileSort>('recent')
+  const [selection, setSelection] = useState<string[]>([])
+  const selected = resolveSavedSelection(profiles, selection)
+  const selectedKeys = new Set(selected.map((profile) => profileKey(profile.username)))
+  const visible = filterSavedProfiles(profiles, query, sort)
+
+  function select(username: string) {
+    const key = profileKey(username)
+    if (selectedKeys.has(key)) setSelection([...selectedKeys].filter((item) => item !== key))
+    else if (selectedKeys.size < 2) setSelection([...selectedKeys, key])
+  }
+
+  function remove(username: string) {
+    setSelection([...selectedKeys].filter((key) => key !== profileKey(username)))
+    onRemove(username)
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="panel p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Your bookmarks</h2>
+            <p className="mt-1 text-sm text-muted">{profiles.length} of {SAVED_PROFILES_LIMIT} saved profiles · stored in this browser</p>
+          </div>
+          <button type="button" disabled={selected.length !== 2} onClick={() => onCompare([selected[0].username, selected[1].username])}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-40">
+            <GitCompare size={17} /> Compare selected ({selected.length}/2)
+          </button>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label className="relative block">
+            <Search size={17} className="absolute left-3 top-3.5 text-muted" />
+            <input aria-label="Search saved profiles" placeholder="Search by name or username…" value={query} onChange={(event) => setQuery(event.target.value)}
+              className="h-11 w-full rounded-xl border border-border bg-background pl-10 pr-3 text-sm" />
+          </label>
+          <select aria-label="Sort saved profiles" value={sort} onChange={(event) => setSort(event.target.value as SavedProfileSort)}
+            className="h-11 rounded-xl border border-border bg-background px-3 text-sm">
+            <option value="recent">Recently saved</option>
+            <option value="name">Name A–Z</option>
+            <option value="username">Username A–Z</option>
+          </select>
+        </div>
+        {selected.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            {selected.map((profile) => (
+              <button key={profileKey(profile.username)} type="button" onClick={() => select(profile.username)}
+                title="Deselect" className="rounded-full border border-primary/30 bg-primary-soft px-3 py-1.5 text-primary">@{profile.username} ×</button>
+            ))}
+            <button type="button" onClick={() => setSelection([])} className="px-2 py-1 text-muted hover:text-primary">Clear selection</button>
+          </div>
+        )}
+      </section>
+      {profiles.length === 0 ? (
+        <section className="panel flex min-h-60 flex-col items-center justify-center p-8 text-center">
+          <Bookmark size={36} className="mb-4 text-primary" />
+          <h2 className="text-lg font-semibold">No saved profiles yet</h2>
+          <p className="mt-2 max-w-md text-sm text-muted">Search for a GitHub developer and select Save on their profile card. You can also bookmark developers while comparing them.</p>
+        </section>
+      ) : visible.length === 0 ? (
+        <section className="panel p-8 text-center">
+          <h2 className="font-semibold">No matching bookmarks</h2>
+          <button type="button" onClick={() => setQuery('')} className="mt-3 text-sm font-semibold text-primary hover:underline">Clear search</button>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visible.map((profile) => {
+            const key = profileKey(profile.username)
+            const checked = selectedKeys.has(key)
+            return (
+              <article key={key} className={`panel min-w-0 p-5 ${checked ? 'ring-2 ring-primary' : ''}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="size-14 shrink-0 rounded-xl border border-border object-cover" loading="lazy" />
+                      : <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><UserRound size={24} /></div>}
+                    <div className="min-w-0">
+                      <h3 className="break-words font-semibold">{profile.name}</h3>
+                      <p className="mt-1 break-all text-xs text-muted">@{profile.username}</p>
+                    </div>
+                  </div>
+                  <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                    <input type="checkbox" checked={checked} disabled={!checked && selectedKeys.size >= 2}
+                      aria-label={`Select @${profile.username} for comparison`} onChange={() => select(profile.username)} className="size-4 accent-indigo-600" />
+                    Compare
+                  </label>
+                </div>
+                <p className="mt-3 text-xs text-muted">Saved {new Date(profile.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                  <button type="button" onClick={() => onOpen(profile.username)} className="flex-1 rounded-lg bg-primary-soft px-3 py-2 text-sm font-semibold text-primary">Open profile</button>
+                  <a href={`https://github.com/${encodeURIComponent(profile.username)}`} target="_blank" rel="noreferrer"
+                    aria-label={`Open @${profile.username} on GitHub`} title="View on GitHub"
+                    className="rounded-lg border border-border p-2 text-muted hover:text-primary"><ExternalLink size={16} /></a>
+                  <button type="button" aria-label={`Remove @${profile.username}`} title="Remove bookmark" onClick={() => remove(profile.username)}
+                    className="rounded-lg border border-border p-2 text-muted hover:text-red-500"><Trash2 size={16} /></button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

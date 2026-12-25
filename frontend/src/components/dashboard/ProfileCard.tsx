@@ -6,12 +6,15 @@ import {
 } from 'lucide-react'
 
 import type { DeveloperProfile } from '../../types/github'
+import BookmarkButton from '../ui/BookmarkButton'
 
 interface ProfileCardProps {
   profile: DeveloperProfile
+  saved: boolean
+  onToggleSave: () => void
 }
 
-export default function ProfileCard({ profile }: ProfileCardProps) {
+export default function ProfileCard({ profile, saved, onToggleSave }: ProfileCardProps) {
   const joined = new Date(profile.createdAt).toLocaleDateString(
     'en-US',
     {
@@ -70,15 +73,18 @@ export default function ProfileCard({ profile }: ProfileCardProps) {
           </div>
         </div>
 
-        <a
-          href={`https://github.com/${encodeURIComponent(profile.username)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-500"
-        >
-          View GitHub
-          <ExternalLink size={15} />
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <BookmarkButton username={profile.username} saved={saved} onToggle={onToggleSave} />
+          <a
+            href={`https://github.com/${encodeURIComponent(profile.username)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-500"
+          >
+            View GitHub
+            <ExternalLink size={15} />
+          </a>
+        </div>
       </div>
     </section>
   )

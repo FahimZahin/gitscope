@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '../../utils/cn'
+import { isValidUsername } from '../../utils/githubUsername'
 
 const navigation = [
   { name: 'Overview', icon: LayoutDashboard },
@@ -55,8 +56,7 @@ export default function DashboardLayout({
 
     const value = username.trim()
 
-    if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?!-)){0,38}$/.test(value)
-      || value.endsWith('-')) {
+    if (!isValidUsername(value)) {
       setError('Enter a valid GitHub username.')
       return
     }
@@ -270,11 +270,11 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Compare' ? 'Explore two GitHub profiles side by side.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 
-          {(['Overview', 'Repositories', 'Languages', 'Contributions', 'Compare'] as DashboardPage[]).includes(active) ? (
+          {(['Overview', 'Repositories', 'Languages', 'Contributions', 'Compare', 'Saved profiles'] as DashboardPage[]).includes(active) ? (
             children
           ) : (
             <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">

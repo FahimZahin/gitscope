@@ -8,13 +8,17 @@ import StatsGrid from './components/dashboard/StatsGrid'
 import ContributionAnalytics from './components/dashboard/ContributionAnalytics'
 import CommitActivityAnalytics from './components/dashboard/CommitActivityAnalytics'
 import DeveloperComparison from './components/dashboard/DeveloperComparison'
+import SavedProfiles from './components/dashboard/SavedProfiles'
 import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
+import { useSavedProfiles } from './hooks/useSavedProfiles'
 
 function App() {
   const [active, setActive] = useState<DashboardPage>('Overview')
+  const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
+  const savedProfiles = useSavedProfiles()
   const {
     username,
     profile,
@@ -27,14 +31,36 @@ function App() {
     clearHistory,
   } = useDeveloperProfile()
 
+  function navigate(page: DashboardPage) {
+    if (page !== 'Compare') setComparisonSeed(null)
+    setActive(page)
+  }
+
+  function openSavedProfile(value: string) {
+    searchDeveloper(value)
+    navigate('Overview')
+  }
+
+  function compareSavedProfiles(names: [string, string]) {
+    setComparisonSeed(names)
+    setActive('Compare')
+  }
+
   return (
     <DashboardLayout
       active={active}
-      onNavigate={setActive}
+      onNavigate={navigate}
       themeControl={<ThemeToggle />}
       onSearch={searchDeveloper}
     >
-      {active === 'Compare' ? <DeveloperComparison initialUsername={profile?.username ?? username} /> : (
+      {savedProfiles.warning && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">{savedProfiles.warning}</p>}
+
+      {active === 'Saved profiles' ? (
+        <SavedProfiles profiles={savedProfiles.profiles} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} />
+      ) : active === 'Compare' ? (
+        <DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
+          isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} />
+      ) : (
         <>
           {history.length > 0 && (
             <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -99,7 +125,7 @@ function App() {
                 </button>
               </div>
 
-              <ProfileCard profile={profile} />
+              <ProfileCard profile={profile} saved={savedProfiles.isSaved(profile.username)} onToggleSave={() => savedProfiles.toggle(profile)} />
 
               {active === 'Overview' && <StatsGrid profile={profile} />}
 
