@@ -13,12 +13,15 @@ import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
+import AccountSettings from './components/dashboard/AccountSettings'
+import { useAuthSession } from './hooks/useAuthSession'
 import { useSavedProfiles } from './hooks/useSavedProfiles'
 
 function App() {
   const [active, setActive] = useState<DashboardPage>('Overview')
   const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
   const savedProfiles = useSavedProfiles()
+  const auth = useAuthSession()
   const {
     username,
     profile,
@@ -52,10 +55,15 @@ function App() {
       onNavigate={navigate}
       themeControl={<ThemeToggle />}
       onSearch={searchDeveloper}
+      auth={auth}
     >
       {savedProfiles.warning && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">{savedProfiles.warning}</p>}
 
-      {active === 'Saved profiles' ? (
+      {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
+      {auth.notice && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-muted">{auth.notice}</p>}
+      {active === 'Settings' ? (
+        <AccountSettings auth={auth} onMyProfile={openSavedProfile} />
+      ) : active === 'Saved profiles' ? (
         <SavedProfiles profiles={savedProfiles.profiles} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} />
       ) : active === 'Compare' ? (
         <DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
@@ -104,7 +112,7 @@ function App() {
               message={error.message}
               username={username}
               onRetry={retry}
-              onHome={goHome}
+              onHome={() => auth.session?.username ? searchDeveloper(auth.session.username) : goHome()}
             />
           )}
 

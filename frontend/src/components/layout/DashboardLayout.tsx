@@ -6,7 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
-  ExternalLink,
+  LogIn,
+  UserRound,
   GitCompare,
   GitFork,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 
+import type { AuthState } from '../../hooks/useAuthSession'
 import { cn } from '../../utils/cn'
 import { isValidUsername } from '../../utils/githubUsername'
 
@@ -37,6 +39,7 @@ type DashboardLayoutProps = {
   onNavigate: (page: DashboardPage) => void
   themeControl?: ReactNode
   onSearch: (username: string) => void
+  auth: AuthState
 }
 
 export default function DashboardLayout({
@@ -45,6 +48,7 @@ export default function DashboardLayout({
   onNavigate,
   themeControl,
   onSearch,
+  auth,
 }: DashboardLayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -154,29 +158,19 @@ export default function DashboardLayout({
         </nav>
 
         <div className="border-t border-border p-3">
-          <a
-            href="https://github.com/FahimZahin"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open FahimZahin on GitHub"
-            className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface-hover"
+          <button
+            onClick={() => { onNavigate('Settings'); setMobileOpen(false) }}
+            aria-label="Account settings"
+            className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-surface-hover"
           >
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
-              FZ
-            </div>
-
+            {auth.session?.avatarUrl ? (
+              <img src={auth.session.avatarUrl} alt="" className="size-10 shrink-0 rounded-full" referrerPolicy="no-referrer" />
+            ) : <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><UserRound size={20} /></div>}
             <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
-              <div className="truncate text-sm font-semibold">
-                FahimZahin
-              </div>
-              <div className="text-xs text-muted">GitHub profile</div>
+              <div className="truncate text-sm font-semibold">{auth.session?.username ?? 'GitHub account'}</div>
+              <div className="text-xs text-muted">{auth.session?.authenticated ? 'Signed in' : auth.session?.mode === 'local' ? 'Local CLI mode' : 'Account settings'}</div>
             </div>
-
-            <ExternalLink
-              size={15}
-              className={cn('text-muted', collapsed && 'lg:hidden')}
-            />
-          </a>
+          </button>
 
           <button
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -253,9 +247,15 @@ export default function DashboardLayout({
           <div className="ml-auto flex items-center gap-3">
             {themeControl}
 
-            <div className="hidden size-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white sm:flex">
-              FZ
-            </div>
+            {auth.session?.configured && !auth.session.authenticated ? (
+              <a href="/api/auth/github/login" aria-label="Sign in with GitHub" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white">
+                <LogIn size={18} /><span className="hidden sm:inline">Sign in</span>
+              </a>
+            ) : (
+              <button onClick={() => onNavigate('Settings')} aria-label="Account settings" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                {auth.session?.avatarUrl ? <img className="size-10 rounded-full" src={auth.session.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <UserRound size={20} />}
+              </button>
+            )}
           </div>
         </header>
 
@@ -270,21 +270,11 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 
-          {(['Overview', 'Repositories', 'Languages', 'Contributions', 'Compare', 'Saved profiles'] as DashboardPage[]).includes(active) ? (
-            children
-          ) : (
-            <section className="panel flex min-h-72 flex-col items-center justify-center p-8 text-center">
-              <Activity size={34} className="mb-4 text-primary" />
-              <h2 className="text-lg font-semibold">{active}</h2>
-              <p className="mt-2 text-sm text-muted">
-                This section is scheduled for a later development phase.
-              </p>
-            </section>
-          )}
+          {children}
         </main>
       </div>
     </div>
