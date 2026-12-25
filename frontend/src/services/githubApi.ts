@@ -7,6 +7,9 @@ import type {
 } from '../types/github'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
+import { isValidUsername } from '../utils/githubUsername'
+
+export { isValidUsername } from '../utils/githubUsername'
 
 export class GitHubApiError extends Error {
   status: number
@@ -16,13 +19,6 @@ export class GitHubApiError extends Error {
     this.name = 'GitHubApiError'
     this.status = status
   }
-}
-
-export function isValidUsername(username: string): boolean {
-  return (
-    /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?!-)){0,38}$/.test(username)
-    && !username.endsWith('-')
-  )
 }
 
 export async function fetchDeveloperProfile(
