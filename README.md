@@ -38,6 +38,7 @@ Under active development.
 - [x] Primary language breakdown by repository count
 - [x] Commit frequency analysis
 - [x] Developer comparison
+- [x] Saved developer profiles (browser bookmarks)
 - [ ] GitHub authentication
 - [ ] PostgreSQL integration
 - [ ] Exportable reports
@@ -159,6 +160,21 @@ Repository differences are withheld if either repository list is truncated.
 Unavailable sources remain separate from genuine zero counts, failed profile
 lookups skip only that developer, and HTTP 429 stops remaining requests.
 Contribution and commit comparisons still require authenticated backend startup.
+
+## Saved profiles
+
+Bookmark a loaded GitHub developer from the profile or comparison card. Saved
+profiles can be filtered, sorted, removed and reopened using the normal live
+profile API. Select two bookmarks to prefill the Compare page; comparison data
+loads only when submitted.
+
+Bookmarks are stored in this browser using localStorage with a 100-profile limit,
+case-insensitive username deduplication, validation of stored records, and
+synchronization between tabs on the same origin. Only username, display name,
+GitHub avatar URL and bookmark time are stored; no credentials or analytics
+snapshots are retained. If browser storage is unavailable, bookmarks work for
+the current session and show a warning. Bookmarks do not yet sync between devices
+or accounts. Clearing browser site data removes persistent bookmarks.
 
 ## Testing
 
