@@ -173,8 +173,9 @@ case-insensitive username deduplication, validation of stored records, and
 synchronization between tabs on the same origin. Only username, display name,
 GitHub avatar URL and bookmark time are stored; no credentials or analytics
 snapshots are retained. If browser storage is unavailable, bookmarks work for
-the current session and show a warning. Bookmarks do not yet sync between devices
-or accounts. Clearing browser site data removes persistent bookmarks.
+the current session and show a warning. Guest and CLI-mode bookmarks do not sync between devices or accounts. OAuth
+accounts can use PostgreSQL storage when configured (see below). Clearing browser
+site data removes browser-only bookmarks, not account bookmarks.
 
 ## GitHub OAuth authentication
 
@@ -210,7 +211,8 @@ and is consumed on callback. The access token stays in server memory, the sessio
 ID rotates on login, logout requires a CSRF token, and the session cookie is
 HttpOnly and SameSite=Lax. Sessions expire after 30 minutes without requests or
 when the backend restarts. API responses use no-store and analytics cache keys
-are isolated per OAuth login. Bookmarks and search history remain browser-local.
+are isolated per OAuth login. Search history stays browser-local; bookmarks can
+use PostgreSQL when enabled.
 
 The existing CLI token script remains usable when neither OAuth credential is
 configured. If either OAuth variable is set, the CLI fallback is disabled so
@@ -223,6 +225,114 @@ matching HTTPS callback and set `GITSCOPE_GITHUB_CALLBACK_URL`, serve frontend a
 API from one origin, and review session storage, rate limiting, proxy settings,
 and secret management before exposing the service. The OAuth app secret and
 tokens must never be committed.
+
+## PostgreSQL persistence (Phase 8)
+
+Optional PostgreSQL storage persists the GitHub numeric account ID, username,
+display name, avatar URL and first/last login timestamps. Login upserts the account
+by its stable ID, not by username. OAuth tokens, client secrets, session cookies,
+and search history are **not** stored in PostgreSQL. Phase 9 adds explicitly captured public analytics snapshots.
+
+When configured, bookmarks saved while signed into GitHub OAuth belong to that
+account and survive backend restarts, browser changes and sign-outs. Guest and
+CLI-mode bookmarks remain in browser storage; existing local bookmarks are not
+automatically uploaded, overwritten or deleted. Sign out to access the browser-only
+list. The Saved profiles page has a Refresh bookmarks action for changes made
+on another device. The maximum remains 100 per account. Bookmarked developer
+usernames are snapshots and may become stale if the bookmarked developer renames
+their account.
+
+### Database setup
+
+Use PostgreSQL 17, locally or with Docker Desktop running Linux containers.
+The following PowerShell commands create a dedicated local PostgreSQL container
+on port 15432 with a named volume. Run this creation once; on later starts use
+`docker start gitscope-postgres` and reuse the original database password.
+
+    $DbSecret = Read-Host "Choose a PostgreSQL password" -AsSecureString
+    $env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new("", $DbSecret).Password
+    $env:GITSCOPE_DATABASE_PASSWORD = $env:POSTGRES_PASSWORD
+    Remove-Variable DbSecret
+    docker run --name gitscope-postgres --env POSTGRES_USER=gitscope --env POSTGRES_DB=gitscope --env POSTGRES_PASSWORD --publish 127.0.0.1:15432:5432 --volume gitscope-postgres-data:/var/lib/postgresql/data --detach postgres:17
+    Remove-Item Env:POSTGRES_PASSWORD
+    docker exec gitscope-postgres pg_isready -U gitscope -d gitscope
+
+Set these variables in the backend terminal (never in the frontend):
+
+    $env:GITSCOPE_DATABASE_URL = "jdbc:postgresql://127.0.0.1:15432/gitscope"
+    $env:GITSCOPE_DATABASE_USER = "gitscope"
+
+If opening a new terminal, read the original database password with
+`Read-Host -AsSecureString` and set `GITSCOPE_DATABASE_PASSWORD` as above.
+Use the GitHub OAuth startup commands in the previous section in the same
+terminal. When a PostgreSQL URL is configured, startup creates or verifies the account, bookmarks and history tables and
+an index from `backend/src/main/resources/db/schema.sql` (idempotent initial
+schema). If PostgreSQL is unavailable or permissions are incorrect, startup
+fails instead of silently losing data. Without the URL the original local
+mode is unchanged. The PostgreSQL driver is Maven-managed.
+
+Account bookmark endpoints (all require an OAuth session and the session's
+`X-GitScope-CSRF` header; owner ID is never accepted from the client):
+
+- `GET /api/saved-profiles`: account bookmarks.
+- `PUT /api/saved-profiles/{username}`: idempotent save/refresh of name and avatar.
+- `DELETE /api/saved-profiles/{username}`: idempotent removal.
+
+Server-side validation, parameterized SQL, unique owner/username keys and
+transactions with account-row locking enforce isolation and the bookmark limit.
+Every database operation uses a bounded JDBC connection; pooling and versioned
+schema migrations are future production improvements. Keep PostgreSQL bound
+to loopback and preserve the named volume; deleting the volume deletes the data.
+When deploying publicly, configure a restricted database role, encrypted DB
+connections, backups and secret management.
+
+An opt-in integration test runs against a **separate test database**, not the
+normal application database:
+
+    docker exec gitscope-postgres createdb -U gitscope gitscope_test
+    $env:GITSCOPE_TEST_DATABASE_URL = "jdbc:postgresql://127.0.0.1:15432/gitscope_test"
+    Set-Location backend
+    .\mvnw.cmd clean verify
+    Remove-Item Env:GITSCOPE_TEST_DATABASE_URL
+
+The test verifies account isolation, persisted bookmarks after reconnect,
+username changes, case-insensitive deduplication, and the per-account limit.
+Without the test URL, the integration test is skipped.
+
+## Developer analytics history (Phase 9)
+
+Sign in with GitHub, enable PostgreSQL, then open **Analytics history** from the
+sidebar. Enter a GitHub username and choose Capture snapshot. This obtains public
+profile and public repository metrics server-side through the existing GitHub
+services (cached for up to five minutes). No client-submitted statistics or owner
+IDs are accepted. The history table is added automatically when the database-enabled
+backend restarts; existing Phase 8 data remains intact.
+
+- Recorded metrics: followers, following, public repositories, public gists, total
+  received stars and forks from public repositories (including forks and archives).
+- The UTC date and observation time are stored. A later capture on the same UTC
+  date updates that observation, rather than creating another row.
+- Each account can track up to 20 developers. The newest 365 captured days per
+  developer are retained; older rows are pruned after a capture. Delete history
+  removes the selected series for the signed-in account only.
+- Series are case-insensitive usernames. A renamed or reused developer username
+  may create a different series or refer to a different developer; this is not
+  identity-linked tracking.
+- Stars and forks remain null when repository coverage is capped, inconsistent
+  with the public repository count, or contains duplicates or invalid counts.
+  Missing values are not treated as zero.
+- The dashboard offers 30-day, 90-day and all-observation ranges, observed changes
+  from first to last capture, a time-spaced scatter plot, and a snapshot table.
+  Missing dates are not filled or estimated. No earlier data is backfilled and no
+  scheduled captures run in the background. Commit and contribution histories
+  remain separate existing GitHub analytics features.
+
+The endpoints are `GET /api/analytics-history/{username}` to read,
+`POST` to capture, and `DELETE` to remove the selected series. All require the
+OAuth session and its CSRF header. The account row is locked during writes,
+and history is private to the account. The PostgreSQL integration test uses
+the existing optional `GITSCOPE_TEST_DATABASE_URL` with a separate test database
+and verifies same-day updates, retention, limits, deletion and ownership.
 
 ## Testing
 
