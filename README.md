@@ -43,6 +43,7 @@ Under active development.
 - [x] PostgreSQL integration
 - [x] Developer analytics history
 - [x] Exportable reports
+- [x] Docker containerization
 - [ ] CI/CD automation
 - [ ] Production deployment
 
@@ -355,6 +356,87 @@ selected observation range. Comparison reports contain the displayed metric tabl
   Reports can include account-visible analytics; share them carefully.
 - Exports are data tables, not dashboard screenshots or chart images. No new
   backend configuration or dependencies are required.
+
+## Docker containerization (Phase 11)
+
+The local Docker stack runs a Java 21 Spring Boot backend, a Node 24 build
+with a static Nginx frontend, and PostgreSQL 17. Only the frontend is
+published to the host, on `127.0.0.1:5174`. Nginx serves the SPA and
+forwards API requests and the health endpoint to the backend on the Docker
+network. PostgreSQL is on a separate internal network. The existing OAuth
+callback URL stays the same:
+
+`http://127.0.0.1:5174/api/auth/github/callback`
+
+### Switch from the Phase 8 standalone PostgreSQL container
+
+Stop the local Vite and Java processes (Ctrl+C in their terminals) before
+starting the stack. Start Docker Desktop in Linux container mode. If migrating
+the Phase 8 database, back it up before stopping the standalone container
+(run while that container is running):
+
+    docker exec gitscope-postgres pg_dump -U gitscope -Fc -f /tmp/gitscope-before-compose.dump gitscope
+    docker cp gitscope-postgres:/tmp/gitscope-before-compose.dump "$HOME\Downloads\gitscope-before-compose.dump"
+    docker stop gitscope-postgres
+
+Check each command succeeds before continuing. Keep the backup private.
+Compose uses the **existing external named volume** `gitscope-postgres-data`
+rather than creating a new database; the standalone container must remain
+stopped while Compose uses that volume. Never run two PostgreSQL instances
+against the same files. Do not delete the old container or volume to migrate.
+For a fresh installation only, create the external volume with
+`docker volume create gitscope-postgres-data`.
+
+### Build and run
+
+From the repository root in Windows PowerShell, enter the **original**
+PostgreSQL password (a new password for a fresh volume only) and your existing
+OAuth credentials. Both OAuth credentials can be omitted for anonymous mode.
+
+    $DbSecret = Read-Host "PostgreSQL password" -AsSecureString
+    $env:GITSCOPE_DATABASE_PASSWORD = [System.Net.NetworkCredential]::new("", $DbSecret).Password
+    Remove-Variable DbSecret
+    $env:GITSCOPE_GITHUB_CLIENT_ID = Read-Host "GitHub OAuth Client ID"
+    $Secret = Read-Host "GitHub OAuth Client Secret" -AsSecureString
+    $env:GITSCOPE_GITHUB_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $Secret).Password
+    Remove-Variable Secret
+    docker compose config --quiet
+    docker compose up --build --wait --wait-timeout 180
+
+Open `http://127.0.0.1:5174/`. Docker builds the backend with Maven verify
+(database integration tests requiring a separate database remain opt-in)
+and the frontend with npm ci, lint, tests and the production build. The stack
+waits for database and backend health before starting dependent services.
+No host Java or Node process is needed.
+
+    docker compose ps
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Docker.ps1
+
+The smoke test checks all three container health states, frontend HTML,
+proxied backend health, anonymous session, database mode and no-store API
+headers. Manually sign in, check saved profiles and history, and test exports.
+
+Use `docker compose logs --tail 100 backend` for backend startup problems.
+The database password and OAuth credentials are provided to containers at
+runtime only, not built into images or committed. They are visible to users
+with Docker inspection privileges; never share container inspection output or
+unredacted Compose config. Re-enter the credentials in new PowerShell sessions
+before Compose commands that load the configuration.
+
+### Stop, restart or return to standalone development
+
+    docker compose down
+
+This removes the Compose containers and networks but preserves the external
+volume. To start again, set the same required environment variables and run
+`docker compose up --build --wait --wait-timeout 180`. To return to the Phase 8
+setup, first bring Compose down, then run `docker start gitscope-postgres` and
+start the original local backend and frontend. Do not delete the volume.
+
+Sign-in sessions are held in backend memory, so container restarts require
+sign-in again. Bookmarks and history survive. This is a local HTTP deployment,
+not a production security configuration; public deployment requires TLS,
+secure cookies, managed secrets, backups and additional hardening.
 
 ## Testing
 
