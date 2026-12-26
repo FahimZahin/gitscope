@@ -1,3 +1,5 @@
+import ReportExport from '../ui/ReportExport'
+import { historyReport } from '../../utils/analyticsReports'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Calendar, Camera, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
@@ -86,8 +88,11 @@ function HistorySeries({ username, csrf, onSelect }: { username: string; csrf: s
       {!!view?.snapshots.length && <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">{rows.length} captured day{rows.length === 1 ? '' : 's'} · UTC</p>
+          <div className="flex flex-wrap items-start gap-2">
+          <ReportExport disabled={busy || !rows.length} privateData create={() => historyReport(username, rows, range)} />
           <div className="flex rounded-xl border border-border bg-surface p-1">
             {[30, 90, null].map((days) => <button key={days ?? 'all'} aria-pressed={range === days} onClick={() => setRange(days)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted aria-pressed:bg-indigo-600 aria-pressed:text-white">{days === null ? 'All' : days + 'D'}</button>)}
+          </div>
           </div>
         </div>
         {latest ? <>

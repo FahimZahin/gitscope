@@ -75,7 +75,7 @@ export default function DeveloperComparison({ initialUsername, initialOpponent =
       {pair ? (
         <>
           <ComparisonProfiles pair={pair} isSaved={isSaved} onToggleSave={onToggleSave} bookmarksDisabled={bookmarksDisabled} />
-          <ComparisonMetrics pair={pair} />
+          <ComparisonMetrics pair={pair} busy={busy} />
           <ComparisonCharts pair={pair} />
         </>
       ) : (

@@ -1,3 +1,5 @@
+import ReportExport from '../ui/ReportExport'
+import { commitReport } from '../../utils/analyticsReports'
 import { useState } from 'react'
 import { Activity, CalendarDays, GitCommitHorizontal, TrendingUp } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -5,7 +7,7 @@ import { useReducedMotion } from 'motion/react'
 import type { CommitActivity } from '../../types/github'
 import { formatCommitMonth, summarizeCommitActivity } from '../../utils/commitAnalytics'
 
-export default function CommitActivityChart({ activity }: { activity: CommitActivity }) {
+export default function CommitActivityChart({ username, activity }: { username: string; activity: CommitActivity }) {
   const [period, setPeriod] = useState(12)
   const reduceMotion = useReducedMotion()
   const rows = activity.months.slice(-period)
@@ -25,6 +27,8 @@ export default function CommitActivityChart({ activity }: { activity: CommitActi
           <h2 className="text-xl font-semibold">Commit activity</h2>
           <p className="mt-1 text-sm text-muted">GitHub-recognized commit contributions, grouped by UTC calendar month.</p>
         </div>
+        <div className="flex flex-wrap items-start gap-2">
+        <ReportExport create={() => commitReport(username, activity, period)} privateData />
         <div className="flex rounded-xl border border-border bg-surface p-1" aria-label="Commit activity period">
           {[3, 6, 12].map((months) => (
             <button key={months} type="button" aria-pressed={period === months}
@@ -33,6 +37,7 @@ export default function CommitActivityChart({ activity }: { activity: CommitActi
               {months}M
             </button>
           ))}
+        </div>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -7,6 +7,8 @@ import {
 
 import type { DeveloperProfile } from '../../types/github'
 import BookmarkButton from '../ui/BookmarkButton'
+import ReportExport from '../ui/ReportExport'
+import { profileReport } from '../../utils/analyticsReports'
 
 interface ProfileCardProps {
   profile: DeveloperProfile
@@ -75,6 +77,7 @@ export default function ProfileCard({ profile, saved, onToggleSave, bookmarksDis
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ReportExport create={() => profileReport(profile)} />
           <BookmarkButton username={profile.username} saved={saved} onToggle={onToggleSave} disabled={bookmarksDisabled} />
           <a
             href={`https://github.com/${encodeURIComponent(profile.username)}`}

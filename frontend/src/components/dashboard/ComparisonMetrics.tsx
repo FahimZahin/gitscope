@@ -1,3 +1,5 @@
+import ReportExport from '../ui/ReportExport'
+import { comparisonReport } from '../../utils/analyticsReports'
 import { sectionData, compareNumber, sharedCommitMonths, sharedContributionStats, type ComparisonPair } from '../../utils/developerComparison'
 import { summarizeRepositories } from '../../utils/repositoryAnalytics'
 import { formatContributionDate } from '../../utils/contributionAnalytics'
@@ -9,7 +11,7 @@ function count(value: number | null) {
   return value === null ? '—' : value.toLocaleString('en-US')
 }
 
-export default function ComparisonMetrics({ pair }: { pair: ComparisonPair }) {
+export default function ComparisonMetrics({ pair, busy }: { pair: ComparisonPair; busy: boolean }) {
   const [left, right] = pair
   const leftProfile = sectionData(left.profile)
   const rightProfile = sectionData(right.profile)
@@ -53,9 +55,12 @@ export default function ComparisonMetrics({ pair }: { pair: ComparisonPair }) {
 
   return (
     <section className="panel overflow-hidden" aria-label="Side-by-side metrics">
-      <div className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 p-5 sm:p-6">
+        <div>
         <h2 className="text-lg font-semibold">Metrics comparison</h2>
         <p className="mt-1 text-sm text-muted">Differences show A minus B, not a quality score. A dash means unavailable or not comparable.</p>
+        </div>
+        <ReportExport disabled={busy || (!leftProfile && !rightProfile)} privateData create={() => comparisonReport(leftProfile?.username ?? left.username, rightProfile?.username ?? right.username, sections)} />
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-sm">

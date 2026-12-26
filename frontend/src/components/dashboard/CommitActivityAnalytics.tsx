@@ -11,5 +11,5 @@ export default function CommitActivityAnalytics({ username }: { username: string
     </section>
   )
   if (!data) return <section role="status" className="panel p-6 text-sm text-muted">Loading monthly commit contributions…</section>
-  return <CommitActivityChart activity={data} />
+  return <CommitActivityChart username={username} activity={data} />
 }

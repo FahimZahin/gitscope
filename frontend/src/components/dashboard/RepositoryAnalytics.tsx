@@ -1,3 +1,5 @@
+import ReportExport from '../ui/ReportExport'
+import { repositoryReport } from '../../utils/analyticsReports'
 import { useRepositories } from '../../hooks/useRepositories'
 import LanguageChart from './LanguageChart'
 import RepositoryList from './RepositoryList'
@@ -28,13 +30,17 @@ export default function RepositoryAnalytics({ username, view }: {
 
   return (
     <section className="space-y-5" aria-label="Live repository analytics">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h2 className="text-lg font-semibold">Live repository analytics</h2>
         <p className="mt-1 text-sm text-muted">
           {data.truncated
             ? 'Showing up to the 300 most recently updated public repositories. Statistics cover only loaded repositories.'
             : 'Statistics cover all loaded public repositories, including forks and archived projects.'}
         </p>
+        <p className="mt-1 text-xs text-muted">Export includes {view === 'languages' ? 'all loaded language groups' : 'all loaded repositories, regardless of list filters'}.</p>
+        </div>
+        <ReportExport create={() => repositoryReport(username, data, view === 'languages')} />
       </div>
 
       {view !== 'languages' && (
