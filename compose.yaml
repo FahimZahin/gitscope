@@ -1,0 +1,76 @@
+name: gitscope
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: gitscope
+      POSTGRES_DB: gitscope
+      POSTGRES_PASSWORD: ${GITSCOPE_DATABASE_PASSWORD:?Set the existing PostgreSQL password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gitscope", "-d", "gitscope"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8082"
+      GITSCOPE_DATABASE_URL: jdbc:postgresql://db:5432/gitscope
+      GITSCOPE_DATABASE_USER: gitscope
+      GITSCOPE_DATABASE_PASSWORD: ${GITSCOPE_DATABASE_PASSWORD:?Set the existing PostgreSQL password}
+      GITSCOPE_GITHUB_CLIENT_ID: ${GITSCOPE_GITHUB_CLIENT_ID:-}
+      GITSCOPE_GITHUB_CLIENT_SECRET: ${GITSCOPE_GITHUB_CLIENT_SECRET:-}
+      GITSCOPE_GITHUB_CALLBACK_URL: http://127.0.0.1:5174/api/auth/github/callback
+      GITSCOPE_COOKIE_SECURE: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app
+      - database
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "4", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:5174:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  app:
+  database:
+    internal: true
+
+# Reuse the Phase 8 volume. It is not owned or removed by Compose.
+volumes:
+  postgres_data:
+    external: true
+    name: gitscope-postgres-data
