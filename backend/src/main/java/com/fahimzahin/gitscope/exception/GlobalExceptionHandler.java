@@ -1,6 +1,7 @@
 package com.fahimzahin.gitscope.exception;
 
 import com.fahimzahin.gitscope.dto.ApiError;
+import com.fahimzahin.gitscope.persistence.DatabaseException;
 
 import java.time.Instant;
 
@@ -14,6 +15,11 @@ import org.springframework.web.client.RestClientException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(DatabaseException.class)
+    public ResponseEntity<ApiError> databaseError(DatabaseException exception) {
+        return error(exception.status(), exception.getMessage());
+    }
 
     @ExceptionHandler(ContributionApiException.class)
     public ResponseEntity<ApiError> contributionError(ContributionApiException exception) {

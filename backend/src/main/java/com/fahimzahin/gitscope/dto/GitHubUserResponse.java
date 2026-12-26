@@ -6,6 +6,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record GitHubUserResponse(
 
+        long id,
+
         String login,
 
         String name,

@@ -1,7 +1,8 @@
 package com.fahimzahin.gitscope.auth;
 
-import com.fahimzahin.gitscope.dto.GitHubUserResponse;
-import com.fahimzahin.gitscope.service.GitHubUsername;
+import com.fahimzahin.gitscope.persistence.AccountStore;
+import com.fahimzahin.gitscope.persistence.DatabaseException;
+import com.fahimzahin.gitscope.persistence.ProfileSnapshot;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,22 +26,24 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class GitHubAuthController {
     private static final String PENDING = GitHubAuthController.class.getName() + ".pending";
     private final GitHubCredentials credentials;
+    private final AccountStore store;
     private final String clientId;
     private final String clientSecret;
     private final String callback;
     private final RestClient client;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public GitHubAuthController(GitHubCredentials credentials,
+    public GitHubAuthController(GitHubCredentials credentials, AccountStore store,
             @Value("${GITSCOPE_GITHUB_CLIENT_ID:}") String clientId,
             @Value("${GITSCOPE_GITHUB_CLIENT_SECRET:}") String clientSecret,
             @Value("${GITSCOPE_GITHUB_CALLBACK_URL:http://127.0.0.1:5174/api/auth/github/callback}") String callback) {
-        this(credentials, clientId, clientSecret, callback, githubClient());
+        this(credentials, store, clientId, clientSecret, callback, githubClient());
     }
 
-    GitHubAuthController(GitHubCredentials credentials, String clientId, String clientSecret,
+    GitHubAuthController(GitHubCredentials credentials, AccountStore store, String clientId, String clientSecret,
                          String callback, RestClient client) {
         this.credentials = credentials;
+        this.store = store;
         this.clientId = clientId.trim();
         this.clientSecret = clientSecret.trim();
         this.callback = callback;
@@ -62,15 +65,15 @@ public class GitHubAuthController {
         return !clientId.isBlank() && !clientSecret.isBlank();
     }
 
-    public record SessionView(boolean configured, boolean authenticated, String mode,
+    public record SessionView(boolean configured, boolean authenticated, boolean databaseEnabled, String mode,
                               String username, String name, String avatarUrl, String csrfToken) {}
 
     @GetMapping("/session")
     public SessionView session() {
         OAuthAccount account = GitHubCredentials.currentAccount();
         return account == null
-                ? new SessionView(configured(), false, credentials.anonymousMode(), null, null, null, null)
-                : new SessionView(configured(), true, "oauth", account.username(), account.name(),
+                ? new SessionView(configured(), false, store.enabled(), credentials.anonymousMode(), null, null, null, null)
+                : new SessionView(configured(), true, store.enabled(), "oauth", account.username(), account.name(),
                         account.avatarUrl(), account.csrf());
     }
 
@@ -118,15 +121,18 @@ public class GitHubAuthController {
                     .body(form).retrieve().body(TokenResponse.class);
             if (token == null || token.accessToken() == null || token.accessToken().isBlank()
                     || !"bearer".equalsIgnoreCase(token.tokenType())) return redirect("/?auth=failed");
-            GitHubUserResponse user = client.get().uri("https://api.github.com/user")
+            GitHubIdentityResponse user = client.get().uri("https://api.github.com/user")
                     .headers(headers -> headers.setBearerAuth(token.accessToken()))
-                    .accept(MediaType.APPLICATION_JSON).retrieve().body(GitHubUserResponse.class);
-            if (user == null || user.login() == null) return redirect("/?auth=failed");
-            GitHubUsername.normalize(user.login());
+                    .accept(MediaType.APPLICATION_JSON).retrieve().body(GitHubIdentityResponse.class);
+            if (user == null || user.id() == null || user.id() <= 0 || user.login() == null) return redirect("/?auth=failed");
+            ProfileSnapshot profile = ProfileSnapshot.create(user.login(), user.name(), user.avatarUrl());
+            store.recordLogin(user.id(), profile);
             request.changeSessionId();
             session.setAttribute(GitHubCredentials.ACCOUNT,
-                    new OAuthAccount(token.accessToken(), user.login(), user.name(), user.avatarUrl()));
+                    new OAuthAccount(user.id(), token.accessToken(), profile.username(), profile.name(), profile.avatarUrl()));
             return redirect("/?auth=success");
+        } catch (DatabaseException exception) {
+            return redirect("/?auth=database-unavailable");
         } catch (RestClientException | IllegalArgumentException | IllegalStateException exception) {
             // Never log upstream response bodies, authorization codes or access tokens.
             return redirect("/?auth=failed");
@@ -148,6 +154,10 @@ public class GitHubAuthController {
     private static ResponseEntity<Void> redirect(String location) {
         return ResponseEntity.status(302).location(URI.create(location)).build();
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record GitHubIdentityResponse(Long id, String login, String name,
+                                          @JsonProperty("avatar_url") String avatarUrl) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record TokenResponse(@JsonProperty("access_token") String accessToken,
