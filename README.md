@@ -39,9 +39,10 @@ Under active development.
 - [x] Commit frequency analysis
 - [x] Developer comparison
 - [x] Saved developer profiles (browser bookmarks)
-- [ ] GitHub authentication
-- [ ] PostgreSQL integration
-- [ ] Exportable reports
+- [x] GitHub authentication
+- [x] PostgreSQL integration
+- [x] Developer analytics history
+- [x] Exportable reports
 - [ ] CI/CD automation
 - [ ] Production deployment
 
@@ -333,6 +334,27 @@ OAuth session and its CSRF header. The account row is locked during writes,
 and history is private to the account. The PostgreSQL integration test uses
 the existing optional `GITSCOPE_TEST_DATABASE_URL` with a separate test database
 and verifies same-day updates, retention, limits, deletion and ownership.
+
+## PDF and CSV report export (Phase 10)
+
+Use the CSV or PDF buttons on the loaded profile, repository analytics, language
+breakdown, contribution calendar, commit activity, developer comparison or
+analytics history. Each download includes its report title, UTC export timestamp,
+column labels and coverage notes. Repository exports contain all loaded rows,
+commit exports respect the selected month range, and history exports respect the
+selected observation range. Comparison reports contain the displayed metric tables.
+
+- CSV uses UTF-8 with a BOM, quoted fields and CRLF line endings for spreadsheet
+  compatibility. Formula-like text receives a protective apostrophe; actual
+  numeric differences remain numbers. Unknown values are empty, not zero.
+- PDF is a landscape A4 table report with repeated headers and page numbers.
+  Unknown values are marked N/A. Standard PDF fonts support Latin-1 text;
+  unsupported characters appear as question marks. Use CSV for full Unicode.
+- Exports are generated locally in the browser from loaded data. They do not
+  request more GitHub data, send an export to a server or include OAuth tokens.
+  Reports can include account-visible analytics; share them carefully.
+- Exports are data tables, not dashboard screenshots or chart images. No new
+  backend configuration or dependencies are required.
 
 ## Testing
 
