@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 export interface AuthSession {
   configured: boolean
   authenticated: boolean
+  databaseEnabled: boolean
   mode: 'oauth' | 'local' | 'anonymous'
   username: string | null
   name: string | null
@@ -18,6 +19,7 @@ export function useAuthSession() {
     const result = new URLSearchParams(window.location.search).get('auth')
     return result === 'success' ? 'Signed in with GitHub.'
       : result === 'failed' ? 'GitHub sign-in failed or was cancelled. Please try again.'
+      : result === 'database-unavailable' ? 'Database sign-in failed. Check PostgreSQL and try again.'
       : result === 'unconfigured' ? 'GitHub OAuth is not configured on the backend.' : ''
   })
 
@@ -44,14 +46,14 @@ export function useAuthSession() {
         })
         if (!response.ok) throw new Error('Session unavailable')
         const data: AuthSession = await response.json()
-        if (typeof data.configured !== 'boolean' || typeof data.authenticated !== 'boolean'
+        if (typeof data.configured !== 'boolean' || typeof data.authenticated !== 'boolean' || typeof data.databaseEnabled !== 'boolean'
           || !['oauth', 'local', 'anonymous'].includes(data.mode)
           || (data.authenticated && (!data.username || !data.csrfToken))) {
           throw new Error('Invalid session')
         }
         if (controller.signal.aborted || id !== sequence) return
         // A different login or logout in another tab must discard old analytics.
-        if (previous && (previous.mode !== data.mode || previous.csrfToken !== data.csrfToken)) {
+        if (previous && (previous.mode !== data.mode || previous.csrfToken !== data.csrfToken || previous.databaseEnabled !== data.databaseEnabled)) {
           window.location.replace('/')
           return
         }

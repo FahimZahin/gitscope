@@ -5,8 +5,13 @@ import {
   type SavedProfile, type SavedProfileSort,
 } from '../../utils/savedProfiles'
 
-export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare }: {
+export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare, storageLabel, accountMode, ready, loading, onRefresh }: {
   profiles: SavedProfile[]
+  storageLabel: string
+  accountMode: boolean
+  ready: boolean
+  loading: boolean
+  onRefresh: () => void
   onOpen: (username: string) => void
   onRemove: (username: string) => void
   onCompare: (names: [string, string]) => void
@@ -35,12 +40,15 @@ export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare }:
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Your bookmarks</h2>
-            <p className="mt-1 text-sm text-muted">{profiles.length} of {SAVED_PROFILES_LIMIT} saved profiles · stored in this browser</p>
+            <p className="mt-1 text-sm text-muted">{profiles.length} of {SAVED_PROFILES_LIMIT} saved profiles · {storageLabel}</p>
           </div>
-          <button type="button" disabled={selected.length !== 2} onClick={() => onCompare([selected[0].username, selected[1].username])}
+          <div className="flex flex-wrap gap-2">
+          {accountMode && <button type="button" onClick={onRefresh} disabled={loading || (!ready && profiles.length > 0)} className="rounded-xl border border-border px-4 py-3 text-sm font-semibold text-primary disabled:opacity-50">Refresh bookmarks</button>}
+          <button type="button" disabled={!ready || selected.length !== 2} onClick={() => onCompare([selected[0].username, selected[1].username])}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-40">
             <GitCompare size={17} /> Compare selected ({selected.length}/2)
           </button>
+          </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <label className="relative block">
@@ -65,7 +73,11 @@ export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare }:
           </div>
         )}
       </section>
-      {profiles.length === 0 ? (
+      {loading ? (
+        <section className="panel p-8 text-center text-sm text-muted">Loading saved profiles…</section>
+      ) : !ready && profiles.length === 0 ? (
+        <section className="panel p-8 text-center text-sm text-muted">Saved profiles are unavailable. Refresh bookmarks to retry.</section>
+      ) : profiles.length === 0 ? (
         <section className="panel flex min-h-60 flex-col items-center justify-center p-8 text-center">
           <Bookmark size={36} className="mb-4 text-primary" />
           <h2 className="text-lg font-semibold">No saved profiles yet</h2>
@@ -104,7 +116,7 @@ export default function SavedProfiles({ profiles, onOpen, onRemove, onCompare }:
                   <a href={`https://github.com/${encodeURIComponent(profile.username)}`} target="_blank" rel="noreferrer"
                     aria-label={`Open @${profile.username} on GitHub`} title="View on GitHub"
                     className="rounded-lg border border-border p-2 text-muted hover:text-primary"><ExternalLink size={16} /></a>
-                  <button type="button" aria-label={`Remove @${profile.username}`} title="Remove bookmark" onClick={() => remove(profile.username)}
+                  <button type="button" aria-label={`Remove @${profile.username}`} title="Remove bookmark" disabled={!ready} onClick={() => remove(profile.username)}
                     className="rounded-lg border border-border p-2 text-muted hover:text-red-500"><Trash2 size={16} /></button>
                 </div>
               </article>

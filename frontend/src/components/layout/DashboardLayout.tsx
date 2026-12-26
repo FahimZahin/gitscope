@@ -10,6 +10,7 @@ import {
   UserRound,
   GitCompare,
   GitFork,
+  History,
   LayoutDashboard,
   Menu,
   Search,
@@ -28,6 +29,7 @@ const navigation = [
   { name: 'Languages', icon: Code2 },
   { name: 'Compare', icon: GitCompare },
   { name: 'Saved profiles', icon: Bookmark },
+  { name: 'Analytics history', icon: History },
   { name: 'Settings', icon: Settings },
 ] as const
 
@@ -270,7 +272,7 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 

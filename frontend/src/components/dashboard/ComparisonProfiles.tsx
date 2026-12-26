@@ -5,10 +5,11 @@ import { sectionData, type ComparisonPair } from '../../utils/developerCompariso
 
 const colors = ['bg-indigo-500', 'bg-teal-500']
 
-export default function ComparisonProfiles({ pair, isSaved, onToggleSave }: {
+export default function ComparisonProfiles({ pair, isSaved, onToggleSave, bookmarksDisabled }: {
   pair: ComparisonPair
   isSaved: (username: string) => boolean
   onToggleSave: (profile: DeveloperProfile) => void
+  bookmarksDisabled: boolean
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -34,7 +35,7 @@ export default function ComparisonProfiles({ pair, isSaved, onToggleSave }: {
                     @{profile.username} <ExternalLink size={13} className="shrink-0" />
                   </a>
                 </div>
-                <BookmarkButton username={profile.username} saved={isSaved(profile.username)} onToggle={() => onToggleSave(profile)} compact />
+                <BookmarkButton username={profile.username} saved={isSaved(profile.username)} onToggle={() => onToggleSave(profile)} disabled={bookmarksDisabled} compact />
               </div>
             ) : (
               <div className="flex items-center gap-3">

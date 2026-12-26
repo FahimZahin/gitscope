@@ -33,7 +33,7 @@ export default function AccountSettings({ auth, onMyProfile }: {
           <a href="/api/auth/github/login" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white"><LogIn size={18} /> Sign in with GitHub</a>
         )}
       </div>
-      <p className="border-t border-border pt-4 text-xs text-muted">Bookmarks and recent searches remain stored in this browser. Signing out ends the GitScope session, not your GitHub website session.</p>
+      <p className="border-t border-border pt-4 text-xs text-muted">{session?.authenticated && session.databaseEnabled ? "Bookmarks are stored in PostgreSQL for your GitHub account. Browser-only bookmarks are kept separate; recent searches remain local." : "Bookmarks and recent searches remain stored in this browser."} Signing out ends the GitScope session, not your GitHub website session.</p>
     </section>
   )
 }

@@ -8,11 +8,12 @@ import ComparisonProfiles from './ComparisonProfiles'
 import ComparisonMetrics from './ComparisonMetrics'
 import ComparisonCharts from './ComparisonCharts'
 
-export default function DeveloperComparison({ initialUsername, initialOpponent = '', isSaved, onToggleSave }: {
+export default function DeveloperComparison({ initialUsername, initialOpponent = '', isSaved, onToggleSave, bookmarksDisabled }: {
   initialUsername: string
   initialOpponent?: string
   isSaved: (username: string) => boolean
   onToggleSave: (profile: DeveloperProfile) => void
+  bookmarksDisabled: boolean
 }) {
   const [left, setLeft] = useState(initialUsername)
   const [right, setRight] = useState(initialOpponent)
@@ -73,7 +74,7 @@ export default function DeveloperComparison({ initialUsername, initialOpponent =
       </section>
       {pair ? (
         <>
-          <ComparisonProfiles pair={pair} isSaved={isSaved} onToggleSave={onToggleSave} />
+          <ComparisonProfiles pair={pair} isSaved={isSaved} onToggleSave={onToggleSave} bookmarksDisabled={bookmarksDisabled} />
           <ComparisonMetrics pair={pair} />
           <ComparisonCharts pair={pair} />
         </>

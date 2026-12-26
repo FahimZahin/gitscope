@@ -12,9 +12,10 @@ interface ProfileCardProps {
   profile: DeveloperProfile
   saved: boolean
   onToggleSave: () => void
+  bookmarksDisabled: boolean
 }
 
-export default function ProfileCard({ profile, saved, onToggleSave }: ProfileCardProps) {
+export default function ProfileCard({ profile, saved, onToggleSave, bookmarksDisabled }: ProfileCardProps) {
   const joined = new Date(profile.createdAt).toLocaleDateString(
     'en-US',
     {
@@ -74,7 +75,7 @@ export default function ProfileCard({ profile, saved, onToggleSave }: ProfileCar
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <BookmarkButton username={profile.username} saved={saved} onToggle={onToggleSave} />
+          <BookmarkButton username={profile.username} saved={saved} onToggle={onToggleSave} disabled={bookmarksDisabled} />
           <a
             href={`https://github.com/${encodeURIComponent(profile.username)}`}
             target="_blank"

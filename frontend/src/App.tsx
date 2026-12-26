@@ -13,6 +13,7 @@ import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
+import AnalyticsHistory from './components/dashboard/AnalyticsHistory'
 import AccountSettings from './components/dashboard/AccountSettings'
 import { useAuthSession } from './hooks/useAuthSession'
 import { useSavedProfiles } from './hooks/useSavedProfiles'
@@ -20,8 +21,8 @@ import { useSavedProfiles } from './hooks/useSavedProfiles'
 function App() {
   const [active, setActive] = useState<DashboardPage>('Overview')
   const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
-  const savedProfiles = useSavedProfiles()
   const auth = useAuthSession()
+  const savedProfiles = useSavedProfiles(auth.session)
   const {
     username,
     profile,
@@ -64,10 +65,12 @@ function App() {
       {active === 'Settings' ? (
         <AccountSettings auth={auth} onMyProfile={openSavedProfile} />
       ) : active === 'Saved profiles' ? (
-        <SavedProfiles profiles={savedProfiles.profiles} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} />
+        <SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} />
+      ) : active === 'Analytics history' ? (
+        <AnalyticsHistory session={auth.session} initialUsername={profile?.username ?? username} />
       ) : active === 'Compare' ? (
         <DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
-          isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} />
+          isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} bookmarksDisabled={!savedProfiles.ready} />
       ) : (
         <>
           {history.length > 0 && (
@@ -133,7 +136,7 @@ function App() {
                 </button>
               </div>
 
-              <ProfileCard profile={profile} saved={savedProfiles.isSaved(profile.username)} onToggleSave={() => savedProfiles.toggle(profile)} />
+              <ProfileCard profile={profile} saved={savedProfiles.isSaved(profile.username)} bookmarksDisabled={!savedProfiles.ready} onToggleSave={() => savedProfiles.toggle(profile)} />
 
               {active === 'Overview' && <StatsGrid profile={profile} />}
 
