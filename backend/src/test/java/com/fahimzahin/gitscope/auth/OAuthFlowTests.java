@@ -28,8 +28,8 @@ class OAuthFlowTests {
         var credentials = new GitHubCredentials("local-token", "id", "secret");
         var first = new MockHttpServletRequest();
         var second = new MockHttpServletRequest();
-        first.getSession().setAttribute(GitHubCredentials.ACCOUNT, new OAuthAccount("token-a", "octocat", null, null));
-        second.getSession().setAttribute(GitHubCredentials.ACCOUNT, new OAuthAccount("token-b", "octocat", null, null));
+        first.getSession().setAttribute(GitHubCredentials.ACCOUNT, new OAuthAccount(42, "token-a", "octocat", null, null));
+        second.getSession().setAttribute(GitHubCredentials.ACCOUNT, new OAuthAccount(42, "token-b", "octocat", null, null));
         try {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(first));
             assertEquals("token-a", credentials.token());
@@ -53,7 +53,7 @@ class OAuthFlowTests {
     @Test
     void rejectsCallbackWithoutStateAndLogoutWithoutCsrf() {
         var credentials = new GitHubCredentials("", "id", "secret");
-        var controller = new GitHubAuthController(credentials, "id", "secret",
+        var controller = new GitHubAuthController(credentials, new com.fahimzahin.gitscope.persistence.AccountStore("", "", ""), "id", "secret",
                 "http://127.0.0.1:5174/api/auth/github/callback");
         var request = new MockHttpServletRequest();
         assertEquals("/?auth=failed", controller.callback(request, "code", "state", null).getHeaders().getLocation().toString());
@@ -61,7 +61,7 @@ class OAuthFlowTests {
         assertEquals(302, login.getStatusCode().value());
         assertTrue(login.getHeaders().getLocation().toString().contains("code_challenge_method=S256"));
         assertEquals("/?auth=failed", controller.callback(request, "code", "invalid", null).getHeaders().getLocation().toString());
-        var account = new OAuthAccount("secret-token", "octocat", "Octocat", null);
+        var account = new OAuthAccount(42, "secret-token", "octocat", "Octocat", null);
         request.getSession().setAttribute(GitHubCredentials.ACCOUNT, account);
         try {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
@@ -91,7 +91,7 @@ class OAuthFlowTests {
                     } else {
                         assertEquals("https://api.github.com/user", request.getURI().toString());
                         assertEquals("Bearer server-only-token", request.getHeaders().getFirst("Authorization"));
-                        json = "{\"login\":\"octocat\",\"name\":\"Octocat\"}";
+                        json = "{\"id\":42,\"login\":\"octocat\",\"name\":\"Octocat\"}";
                     }
                     var response = new org.springframework.mock.http.client.MockClientHttpResponse(
                             json.getBytes(java.nio.charset.StandardCharsets.UTF_8), org.springframework.http.HttpStatus.OK);
@@ -99,7 +99,7 @@ class OAuthFlowTests {
                     return response;
                 }).build();
         var credentials = new GitHubCredentials("", "id", "secret");
-        var controller = new GitHubAuthController(credentials, "id", "secret",
+        var controller = new GitHubAuthController(credentials, new com.fahimzahin.gitscope.persistence.AccountStore("", "", ""), "id", "secret",
                 "http://127.0.0.1:5174/api/auth/github/callback", client);
         var request = new MockHttpServletRequest();
         var location = controller.login(request).getHeaders().getLocation();
