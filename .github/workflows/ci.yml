@@ -124,6 +124,7 @@ jobs:
     env:
       # Isolated database on a disposable GitHub-hosted runner.
       GITSCOPE_DATABASE_PASSWORD: gitscope-ci-compose-only
+      GITSCOPE_GRAFANA_PASSWORD: gitscope-ci-monitoring-only
       GITSCOPE_GITHUB_CLIENT_ID: ''
       GITSCOPE_GITHUB_CLIENT_SECRET: ''
     steps:
@@ -139,14 +140,19 @@ jobs:
       - name: Verify container health and proxied endpoints
         shell: pwsh
         run: ./scripts/Test-Docker.ps1
+      - name: Start optional monitoring services
+        run: docker compose -f compose.yaml -f compose.monitoring.yaml up -d --no-build --wait --wait-timeout 180
+      - name: Verify monitoring and private metrics
+        shell: pwsh
+        run: ./scripts/Test-Monitoring.ps1
       - name: Print container logs on failure
         if: failure()
         run: |
-          docker compose ps -a
-          docker compose logs --no-color --tail 100
+          docker compose -f compose.yaml -f compose.monitoring.yaml ps -a
+          docker compose -f compose.yaml -f compose.monitoring.yaml logs --no-color --tail 100
       - name: Stop CI stack
         if: always()
-        run: docker compose down --remove-orphans
+        run: docker compose -f compose.yaml -f compose.monitoring.yaml down --remove-orphans
 
   production-image:
     name: Production image build
