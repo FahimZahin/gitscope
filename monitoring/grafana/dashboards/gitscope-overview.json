@@ -625,6 +625,55 @@
           "sort": "none"
         }
       }
+    },
+    {
+      "id": 13,
+      "title": "Application security rejections / sec",
+      "type": "timeseries",
+      "description": "Backend rejections by fixed API group and reason. Edge-only Nginx rejections are not included.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gitscope-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (group,reason) (rate(gitscope_security_rejected_total{job=\"gitscope\"}[5m]))",
+          "legendFormat": "{{group}} / {{reason}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gitscope-prometheus"
+          },
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
     }
   ]
 }
