@@ -114,14 +114,19 @@ public class AccountStore {
         return mutate(owner, connection -> {
             // Existing bookmarks can be refreshed at the limit. The owner lock serializes writes.
             try (var check = connection.prepareStatement("""
-                    SELECT count(*), count(*) FILTER (WHERE username_key = ?)
-                    FROM gitscope_saved_profiles WHERE owner_id = ?
+                    SELECT CASE WHEN EXISTS (
+                        SELECT 1 FROM gitscope_saved_profiles WHERE owner_id = ? AND username_key = ?
+                    ) THEN false ELSE (
+                        SELECT count(*) >= ? FROM gitscope_saved_profiles WHERE owner_id = ?
+                    ) END
                     """)) {
-                check.setString(1, profile.key());
-                check.setLong(2, owner);
+                check.setLong(1, owner);
+                check.setString(2, profile.key());
+                check.setInt(3, LIMIT);
+                check.setLong(4, owner);
                 try (var rows = check.executeQuery()) {
                     rows.next();
-                    if (rows.getInt(1) >= LIMIT && rows.getInt(2) == 0) {
+                    if (rows.getBoolean(1)) {
                         throw new DatabaseException(409, "You can save up to 100 profiles. Remove one before adding another.");
                     }
                 }

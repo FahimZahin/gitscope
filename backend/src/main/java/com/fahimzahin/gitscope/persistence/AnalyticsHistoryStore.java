@@ -67,14 +67,19 @@ public class AnalyticsHistoryStore {
         return accounts.withOwnerTransaction(owner, connection -> {
             // The owner row lock serializes limit checks and writes across sessions.
             try (var query = connection.prepareStatement("""
-                    SELECT count(DISTINCT username_key), count(*) FILTER (WHERE username_key = ?)
-                    FROM gitscope_analytics_history WHERE owner_id = ?
+                    SELECT CASE WHEN EXISTS (
+                        SELECT 1 FROM gitscope_analytics_history WHERE owner_id = ? AND username_key = ?
+                    ) THEN false ELSE (
+                        SELECT count(DISTINCT username_key) >= ? FROM gitscope_analytics_history WHERE owner_id = ?
+                    ) END
                     """)) {
-                query.setString(1, key);
-                query.setLong(2, owner);
+                query.setLong(1, owner);
+                query.setString(2, key);
+                query.setInt(3, MAX_TRACKED);
+                query.setLong(4, owner);
                 try (var rows = query.executeQuery()) {
                     rows.next();
-                    if (rows.getInt(1) >= MAX_TRACKED && rows.getInt(2) == 0) {
+                    if (rows.getBoolean(1)) {
                         throw new DatabaseException(409, "History is limited to 20 developers. Delete a series before tracking another.");
                     }
                 }
