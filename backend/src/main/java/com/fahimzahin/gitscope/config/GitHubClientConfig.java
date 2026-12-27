@@ -14,7 +14,7 @@ public class GitHubClientConfig {
 
     @Bean
     public RestClient githubRestClient(
-            GitHubCredentials credentials, GitHubRateLimitGuard rateLimitGuard
+            GitHubCredentials credentials, GitHubRateLimitGuard rateLimitGuard, GitHubUpstreamMetrics upstreamMetrics
     ) {
 
         JdkClientHttpRequestFactory factory =
@@ -43,6 +43,8 @@ public class GitHubClientConfig {
         });
 
         builder.requestInterceptor(rateLimitGuard);
+        // Only actual network requests pass through this interceptor.
+        builder.requestInterceptor(upstreamMetrics);
         return builder.build();
     }
 }

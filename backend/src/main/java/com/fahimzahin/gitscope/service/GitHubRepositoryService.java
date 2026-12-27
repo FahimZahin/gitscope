@@ -4,6 +4,8 @@ import com.fahimzahin.gitscope.dto.DeveloperRepository;
 import com.fahimzahin.gitscope.dto.GitHubRepositoryResponse;
 import com.fahimzahin.gitscope.dto.RepositoryOverview;
 import com.github.benmanes.caffeine.cache.Cache;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
@@ -26,6 +28,7 @@ public class GitHubRepositoryService {
     private final Cache<String, RepositoryOverview> cache = Caffeine.newBuilder()
             .maximumSize(100)
             .expireAfterWrite(Duration.ofMinutes(5))
+            .recordStats()
             .build();
 
     public GitHubRepositoryService(RestClient githubRestClient) {
@@ -77,5 +80,9 @@ public class GitHubRepositoryService {
         }
 
         return new RepositoryOverview(List.copyOf(repositories), hasNext);
+    }
+
+    void bindCacheMetrics(MeterRegistry registry) {
+        CaffeineCacheMetrics.monitor(registry, cache, "github.repositories");
     }
 }

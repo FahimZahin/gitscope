@@ -5,6 +5,8 @@ import com.fahimzahin.gitscope.exception.GitHubRateLimitException;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.io.IOException;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,15 +23,30 @@ import org.springframework.stereotype.Component;
 @Component
 public class GitHubRateLimitGuard implements ClientHttpRequestInterceptor {
     private final Clock clock;
+    private final MeterRegistry metrics;
     private final Cache<String, Instant> cooldowns = Caffeine.newBuilder()
             .maximumSize(1000).expireAfterWrite(Duration.ofDays(1)).build();
 
     public GitHubRateLimitGuard() {
-        this(Clock.systemUTC());
+        this(Clock.systemUTC(), null);
+    }
+
+    @Autowired
+    public GitHubRateLimitGuard(MeterRegistry metrics) {
+        this(Clock.systemUTC(), metrics);
     }
 
     GitHubRateLimitGuard(Clock clock) {
+        this(clock, null);
+    }
+
+    private GitHubRateLimitGuard(Clock clock, MeterRegistry metrics) {
         this.clock = clock;
+        this.metrics = metrics;
+    }
+
+    private void count(String family, String event) {
+        if (metrics != null) metrics.counter("gitscope.github.cooldown", "family", family, "event", event).increment();
     }
 
     public static boolean exhausted(HttpHeaders headers) {
@@ -74,6 +91,7 @@ public class GitHubRateLimitGuard implements ClientHttpRequestInterceptor {
     void check(String key) {
         Instant deadline = cooldowns.getIfPresent(key);
         if (deadline != null && deadline.isAfter(clock.instant())) {
+            count(key.endsWith(":graphql") ? "graphql" : "rest", "blocked");
             throw new GitHubRateLimitException(deadline);
         }
     }
@@ -85,6 +103,7 @@ public class GitHubRateLimitGuard implements ClientHttpRequestInterceptor {
 
     // GraphQL can report RATE_LIMITED in an HTTP 200 response body.
     public GitHubRateLimitException graphQlLimited(HttpHeaders headers) {
+        count("graphql", "rate_limited");
         return new GitHubRateLimitException(record(GitHubCredentials.cacheKey("graphql"), headers));
     }
 
@@ -103,12 +122,14 @@ public class GitHubRateLimitGuard implements ClientHttpRequestInterceptor {
         }
         HttpHeaders headers = response.getHeaders();
         if (isRateLimited(status, headers)) {
+            count(family, "rate_limited");
             Instant retry = record(key, headers);
             response.close();
             throw new GitHubRateLimitException(retry);
         }
         // The final successful response is still delivered and can be cached.
         if (status >= 200 && status < 300 && exhausted(headers)) {
+            count(family, "exhausted");
             record(key, headers);
         }
         return response;

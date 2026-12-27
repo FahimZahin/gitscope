@@ -4,6 +4,8 @@ import com.fahimzahin.gitscope.dto.DeveloperProfile;
 import com.fahimzahin.gitscope.dto.GitHubUserResponse;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
@@ -73,5 +75,9 @@ public class GitHubProfileService {
                 user.createdAt(),
                 user.updatedAt()
         );
+    }
+
+    void bindCacheMetrics(MeterRegistry registry) {
+        CaffeineCacheMetrics.monitor(registry, profileCache, "github.profile");
     }
 }

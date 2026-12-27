@@ -7,6 +7,8 @@ import com.fahimzahin.gitscope.exception.ContributionApiException;
 import com.fahimzahin.gitscope.config.GitHubRateLimitGuard;
 import org.springframework.http.ResponseEntity;
 import com.github.benmanes.caffeine.cache.Cache;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
@@ -48,6 +50,7 @@ public class GitHubContributionService {
     private final Cache<String, ContributionCalendar> cache = Caffeine.newBuilder()
             .maximumSize(100)
             .expireAfterWrite(Duration.ofMinutes(5))
+            .recordStats()
             .build();
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -140,5 +143,9 @@ public class GitHubContributionService {
 
     private ContributionApiException invalidCalendar() {
         return new ContributionApiException(502, "GitHub returned invalid contribution calendar data.");
+    }
+
+    void bindCacheMetrics(MeterRegistry registry) {
+        CaffeineCacheMetrics.monitor(registry, cache, "github.contributions");
     }
 }

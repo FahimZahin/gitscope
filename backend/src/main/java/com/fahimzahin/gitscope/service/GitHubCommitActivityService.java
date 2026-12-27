@@ -6,6 +6,8 @@ import com.fahimzahin.gitscope.exception.ContributionApiException;
 import com.fahimzahin.gitscope.config.GitHubRateLimitGuard;
 import org.springframework.http.ResponseEntity;
 import com.github.benmanes.caffeine.cache.Cache;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Clock;
@@ -35,6 +37,7 @@ public class GitHubCommitActivityService {
     private final Cache<String, CommitActivity> cache = Caffeine.newBuilder()
             .maximumSize(100)
             .expireAfterWrite(Duration.ofMinutes(5))
+            .recordStats()
             .build();
 
     @Autowired
@@ -128,5 +131,9 @@ public class GitHubCommitActivityService {
 
     private ContributionApiException invalidActivity() {
         return new ContributionApiException(502, "GitHub returned invalid or incomplete commit activity data.");
+    }
+
+    void bindCacheMetrics(MeterRegistry registry) {
+        CaffeineCacheMetrics.monitor(registry, cache, "github.commits");
     }
 }
