@@ -734,6 +734,37 @@ Latencies depend on hardware and background work; client-observed
 completion times include network and client scheduling overhead.
 The generated performance-results directory is ignored by Git.
 
+## Advanced developer insights (Phase 18)
+
+The Developer insights sidebar page shares the existing contribution-calendar
+hook with Overview and Contributions. Switching between these pages for the
+same loaded developer reuses the calendar rather than introducing a new
+analytics endpoint. Select 30 days, 90 days, or the full returned calendar.
+All calculations run locally on the already validated response; no database
+migration, additional GitHub permission or external analytics service is needed.
+
+The insights page shows total contributions, active-day rate, average per
+reported day, the streak ending on the latest reported day, longest observed
+streak, highest contribution day, weekday averages, and monthly totals.
+Range boundaries use GitHub's returned date labels and UTC calendar arithmetic.
+Missing dates are not zero and break observed streaks; the active-day rate
+uses reported days as its denominator. Weekday means use observed occurrences,
+including reported zeros, and weekdays with no observations are unavailable.
+Monthly totals are marked partial when the selected range clips a month,
+dates are missing, or the month contains the latest reported date.
+
+A trend compares the most recent 28 reported calendar days before the latest
+date against the preceding 28 days. All 56 dates must be present in the
+selected range. The latest day is conservatively excluded because its count
+may change; percentage change is unavailable when the prior count is zero.
+This describes contribution activity, not code quality, hours or productivity.
+
+CSV and PDF export include the selected period, coverage, consistency metrics,
+weekday averages, monthly counts and the available trend. The reports may
+include restricted activity visible to the signed-in viewer. No insights are
+sent to a third party. Unit tests cover gaps, zeros, leap months, period
+boundaries, ties and exported data.
+
 ## Testing
 
 Run frontend verification from the frontend directory.
