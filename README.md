@@ -47,7 +47,7 @@ Under active development.
 - [x] Exportable reports
 - [x] Docker containerization
 - [x] CI/CD automation
-- [ ] Production deployment
+- [ ] Production deployment (image prepared; live hosting pending)
 
 ## Project Structure
 
@@ -451,6 +451,7 @@ tab. It uses GitHub-hosted Ubuntu runners, Java 21 and Node 24.
 | Backend and PostgreSQL tests | Maven verify, including both persistence integration tests against a fresh PostgreSQL 17 service |
 | Frontend lint, tests and build | Locked npm install, Oxlint, Node tests and production build |
 | Docker Compose smoke tests | After both checks pass, build the images, start a fresh stack, check health and proxied frontend/API responses |
+| Production image build | Check production startup configuration and build the single-origin deployment image |
 
 The backend job verifies that neither database integration test was skipped.
 The Compose job creates a disposable volume on its own runner; it never
@@ -475,6 +476,81 @@ The second command prompts for a run when no run ID is provided. To manually
 trigger a new build, use `gh workflow run ci.yml --ref main` after the workflow
 has been pushed to the default branch. Workflow permissions are read-only for
 repository contents, and checkout does not retain the GitHub token.
+
+## Production deployment preparation (Phase 13)
+
+The root `Dockerfile.production` builds React, copies its generated assets
+into Spring Boot's static resources, and packages the API and frontend into
+one executable JAR. It is separate from the local Docker Compose stack,
+which is unchanged. Use a hosting service that supplies HTTPS ingress and
+forwards requests to one container port. Internal application traffic uses
+HTTP behind that ingress. The image runs Java as a non-root user.
+
+### Build and verify locally
+
+From the repository root:
+
+    docker build -f Dockerfile.production -t gitscope:production .
+
+GitHub Actions also checks the startup configuration and builds the image.
+The production entrypoint requires a managed database and HTTPS OAuth callback;
+it intentionally cannot be started with the old localhost database or HTTP
+OAuth callback. The original Compose stack is still the local test environment.
+
+### Configure the hosting platform
+
+For example, create a Docker web service on Render from this repository, with
+branch `main`, repository-root build context, Dockerfile path
+`./Dockerfile.production`, and health check path `/actuator/health`.
+Keep automatic deploys disabled until the workflow has passed, and deploy
+the verified commit manually. Choose a plan after checking its resource
+limits and costs. A free web service is suitable for a portfolio demo but
+may have cold starts; do not use an expiring database as durable storage.
+Use one instance while sessions remain in memory.
+
+Create a separate managed PostgreSQL database (e.g. Neon or another provider
+with TLS and a publicly trusted certificate). Use a direct connection hostname,
+a dedicated database and a role allowed to create and use the GitScope tables.
+Do not copy the local database or its credentials to the cloud automatically.
+The entrypoint constructs the JDBC URL with `sslmode=verify-full` and the Java
+trust store to validate the database hostname and certificate. Providers with
+self-signed/private certificates need a trusted CA configuration before they
+can be used; do not disable certificate checks to make a connection work.
+
+Create a separate GitHub OAuth App for the actual HTTPS hosting URL. Use
+the service's exact URL as the homepage, and append
+`/api/auth/github/callback` for the authorization callback. Keep the local
+OAuth app for localhost development.
+
+Set these variables in the hosting dashboard, not in Git or build arguments:
+
+| Environment variable | Value |
+|---|---|
+| PORT | Hosting platform's port (defaults to 8080 if unset) |
+| GITSCOPE_DATABASE_HOST | Managed database hostname, without scheme |
+| GITSCOPE_DATABASE_PORT | Database port (defaults to 5432) |
+| GITSCOPE_DATABASE_NAME | Separate managed database name |
+| GITSCOPE_DATABASE_USER | Managed database role |
+| GITSCOPE_DATABASE_PASSWORD | Managed database password |
+| GITSCOPE_GITHUB_CLIENT_ID | Production OAuth client ID |
+| GITSCOPE_GITHUB_CLIENT_SECRET | Production OAuth client secret |
+| GITSCOPE_GITHUB_CALLBACK_URL | Actual HTTPS application origin plus /api/auth/github/callback |
+
+The startup script rejects missing configuration, constructs an encrypted
+database connection, sets secure cookies and removes any developer CLI token.
+Secrets are runtime-only. The production profile uses the platform port
+and gracefully shuts down the process. The HTTPS ingress must sanitize
+forwarded headers, and it must not log OAuth callback query strings.
+
+After deployment, verify the homepage, static assets, `/actuator/health`,
+`/api/auth/session`, GitHub sign-in and sign-out, stored profiles, history
+capture, and exports. The health endpoint checks application health; it is
+not a continuous database connectivity monitor. Confirm persistence across
+a redeploy and configure provider backups, spending limits, rate limiting
+and monitoring before inviting public traffic. Production login sessions
+are not shared across replicas and are lost on a restart. Live deployment
+requires a hosting account and its actual assigned URL; the repository alone
+does not create a public service or incur hosting charges.
 
 ## Testing
 
