@@ -8,17 +8,27 @@ import type {
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
 import { isValidUsername } from '../utils/githubUsername'
+import { retryDeadline, formatCooldown, remainingSeconds } from '../utils/rateLimit'
 
 export { isValidUsername } from '../utils/githubUsername'
 
 export class GitHubApiError extends Error {
   status: number
+  retryAt: number | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAt: number | null = null) {
     super(message)
+    this.retryAt = retryAt
     this.name = 'GitHubApiError'
     this.status = status
   }
+}
+
+function apiError(response: Response, message: string): GitHubApiError {
+  if (response.status !== 429) return new GitHubApiError(response.status, message)
+  const now = Date.now()
+  const deadline = retryDeadline(response.headers.get('Retry-After'), now)
+  return new GitHubApiError(429, `GitHub request limit reached. Wait at least ${formatCooldown(remainingSeconds(deadline, now))} before retrying.`, deadline)
 }
 
 export async function fetchDeveloperProfile(
@@ -55,7 +65,7 @@ export async function fetchDeveloperProfile(
       message = 'The server returned an unexpected response.'
     }
 
-    throw new GitHubApiError(response.status, message)
+    throw apiError(response, message)
   }
 
   const profile: DeveloperProfile = await response.json()
@@ -95,7 +105,7 @@ export async function fetchRepositories(
     } catch {
       // Keep the fallback message for non-JSON responses.
     }
-    throw new GitHubApiError(response.status, message)
+    throw apiError(response, message)
   }
 
   const data: RepositoryOverview = await response.json()
@@ -129,7 +139,7 @@ export async function fetchContributions(username: string, signal?: AbortSignal)
     } catch {
       // Keep fallback message for non-JSON responses.
     }
-    throw new GitHubApiError(response.status, message)
+    throw apiError(response, message)
   }
 
   const data: ContributionCalendar = await response.json()
@@ -154,7 +164,7 @@ export async function fetchCommitActivity(username: string, signal?: AbortSignal
     } catch {
       // Keep the fallback message.
     }
-    throw new GitHubApiError(response.status, message)
+    throw apiError(response, message)
   }
   const data: unknown = await response.json()
   if (!isCommitActivity(data)) throw new GitHubApiError(502, 'Invalid commit activity received.')

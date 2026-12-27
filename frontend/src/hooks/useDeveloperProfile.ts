@@ -54,6 +54,7 @@ function saveValue(key: string, value: string) {
 interface ProfileFailure {
   status: number
   message: string
+  retryAt?: number | null
 }
 
 export function useDeveloperProfile() {
@@ -95,6 +96,7 @@ export function useDeveloperProfile() {
             setError({
               status: reason.status,
               message: reason.message,
+              retryAt: reason.retryAt,
             })
           } else {
             setError({

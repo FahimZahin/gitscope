@@ -113,6 +113,8 @@ function App() {
             <ProfileError
               status={error.status}
               message={error.message}
+              retryAt={error.retryAt}
+              canSignIn={auth.session?.configured === true && !auth.session.authenticated}
               username={username}
               onRetry={retry}
               onHome={() => auth.session?.username ? searchDeveloper(auth.session.username) : goHome()}
