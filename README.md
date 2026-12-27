@@ -644,6 +644,52 @@ CI exercises the overlay with disposable credentials, checks Prometheus
 configuration and scrape health, checks JVM and cache metric availability,
 checks Grafana health, and verifies that Nginx blocks metrics.
 
+## Application security and abuse prevention (Phase 16)
+
+The application admits API calls using process-local, one-minute windows
+with separate budgets for analytics (120 per socket peer / 600 total),
+OAuth (20 / 120), session checks (120 / 600), account routes (60 / 300),
+and other API routes (60 / 300). The bounded peer cache holds at most 10,000
+entries and expires idle entries; aggregate budgets remain independent of
+that cache. Denied requests return 429, Retry-After, and an application
+rate-limit marker; GitHub quota responses carry a separate marker so that
+the UI does not incorrectly recommend OAuth sign-in for local throttling.
+
+Nginx also limits actual edge peers to 10 requests per second plus a short
+30-request burst and rejects request bodies over 16 KiB. The backend checks
+both declared and actually read body sizes, including chunked requests,
+rejects encoded bodies and ambiguous API paths, and caps request-target
+length at 4,096 characters. Only the saved-profile PUT route needs a body.
+Existing OAuth state/PKCE, session rotation and CSRF protections remain
+in place. Multipart uploads are disabled. Health and metrics remain outside
+API budgets.
+
+Both serving modes send a restrictive Content Security Policy, frame denial,
+nosniff, no-referrer and permissions policy headers; inline styles remain
+allowed for charts. The HTTPS production profile additionally sends HSTS.
+The development Vite server is not the production security boundary.
+
+Forwarded headers are not trusted by the application for peer identity.
+Behind Nginx or a managed ingress, backend per-peer budgets may be shared
+by several visitors; the Nginx edge uses its direct peer independently.
+Production ingress should enforce its own verified client-IP limits and
+connection limits, terminate TLS, and prevent direct access to the backend.
+These are process-local safeguards, not a distributed DDoS defense, and
+restart with the process. Shared NATs, reverse proxies, and legitimate
+bursts can also trigger throttling; tune the ingress for actual usage.
+
+The Grafana dashboard includes application rejection rate grouped by fixed
+route category and reason. No IP addresses, usernames, URLs, or secrets
+are attached to those metric labels. Nginx-only rejections are not included.
+Run the security smoke test after a successful rebuild of both services:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Security.ps1
+
+The smoke test checks response headers, oversized-body rejection, local
+backend rate limiting and health availability. It does not contact GitHub
+or modify accounts. CI runs the same checks. The probe consumes a loopback
+OAuth budget for at most one minute, not a real user's browser session.
+
 ## Testing
 
 Run frontend verification from the frontend directory.
