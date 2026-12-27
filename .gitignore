@@ -53,3 +53,6 @@ secrets.json
 *.tmp
 *.bak
 .cache/
+
+# Local benchmark output
+performance-results/

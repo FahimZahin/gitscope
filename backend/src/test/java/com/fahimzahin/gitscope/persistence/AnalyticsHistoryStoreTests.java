@@ -54,6 +54,9 @@ class AnalyticsHistoryStoreTests {
             for (int n = 1; n < 20; n++) history.save(first, snapshot("user-" + n, "2026-12-26T01:00:00Z", 1));
             assertEquals(409, assertThrows(DatabaseException.class, () ->
                     history.save(first, snapshot("excess", "2026-12-26T01:00:00Z", 1))).status());
+            var existingAtLimit = history.save(first, snapshot("OCTOCAT", "2026-12-26T02:00:00Z", 9));
+            assertEquals(20, existingAtLimit.trackedUsers().size());
+            assertEquals(9, existingAtLimit.snapshots().getLast().followers());
             assertTrue(history.delete(first, "octocat").snapshots().isEmpty());
             assertEquals(7, history.get(second, "octocat").snapshots().getFirst().followers());
             assertEquals(19, history.get(first, "octocat").trackedUsers().size());
