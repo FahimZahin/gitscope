@@ -7,13 +7,14 @@ import {
   LogIn,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { remainingSeconds, formatCooldown } from '../../utils/rateLimit'
+import { remainingSeconds, formatCooldown, type RateLimitSource } from '../../utils/rateLimit'
 
 interface ProfileErrorProps {
   status: number
   message: string
   username: string
   retryAt?: number | null
+  rateLimitSource?: RateLimitSource | null
   canSignIn?: boolean
   onRetry: () => void
   onHome: () => void
@@ -24,11 +25,13 @@ export default function ProfileError({
   message,
   username,
   retryAt = null,
+  rateLimitSource = null,
   canSignIn = false,
   onRetry,
   onHome,
 }: ProfileErrorProps) {
   const [now, setNow] = useState(Date.now)
+  const isGitHubLimit = rateLimitSource === 'github'
   const remaining = status === 429 ? remainingSeconds(retryAt, now) : 0
   useEffect(() => {
     if (status !== 429 || retryAt === null) return
@@ -40,7 +43,7 @@ export default function ProfileError({
     status === 404
       ? 'Developer not found'
       : status === 429
-        ? 'GitHub request limit reached'
+        ? isGitHubLimit ? 'GitHub request limit reached' : 'GitScope request limit reached'
         : status === 400
           ? 'Invalid username'
           : 'Unable to load developer'
@@ -69,7 +72,7 @@ export default function ProfileError({
 
       <p className="mt-3 max-w-md text-sm leading-6 text-muted">
         {status === 429 && retryAt !== null
-          ? remaining > 0 ? 'GitHub is temporarily limiting requests. You can retry when the cooldown ends.'
+          ? remaining > 0 ? `${isGitHubLimit ? 'GitHub' : 'GitScope'} is temporarily limiting requests. You can retry when the cooldown ends.`
             : 'The cooldown has ended. You can try again now.'
           : message}
       </p>
@@ -78,7 +81,7 @@ export default function ProfileError({
           Retry in {formatCooldown(remaining)}
         </p>
       )}
-      {status === 429 && canSignIn && (
+      {status === 429 && isGitHubLimit && canSignIn && (
         <p className="mt-2 max-w-md text-sm text-muted">
           Signing in with GitHub uses your authenticated API allowance instead of the shared anonymous allowance.
         </p>
@@ -95,7 +98,7 @@ export default function ProfileError({
           Try again
         </button>
 
-        {status === 429 && canSignIn && (
+        {status === 429 && isGitHubLimit && canSignIn && (
           <a href="/api/auth/github/login" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500">
             <LogIn size={16} /> Sign in with GitHub
           </a>

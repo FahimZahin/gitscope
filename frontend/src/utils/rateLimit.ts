@@ -21,3 +21,9 @@ export function formatCooldown(seconds: number): string {
   return hours > 0 ? `${hours}h ${minutes}m ${remainder}s`
     : minutes > 0 ? `${minutes}m ${remainder}s` : `${remainder}s`
 }
+
+export type RateLimitSource = 'github' | 'application'
+
+export function rateLimitSource(header: string | null): RateLimitSource {
+  return header === 'github' ? 'github' : 'application'
+}

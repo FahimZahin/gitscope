@@ -114,6 +114,7 @@ function App() {
               status={error.status}
               message={error.message}
               retryAt={error.retryAt}
+              rateLimitSource={error.rateLimitSource}
               canSignIn={auth.session?.configured === true && !auth.session.authenticated}
               username={username}
               onRetry={retry}

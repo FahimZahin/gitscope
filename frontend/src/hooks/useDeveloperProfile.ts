@@ -7,6 +7,7 @@ import {
 } from '../services/githubApi'
 
 import type { DeveloperProfile } from '../types/github'
+import type { RateLimitSource } from '../utils/rateLimit'
 
 const DEFAULT_USERNAME = 'FahimZahin'
 const PROFILE_KEY = 'gitscope-selected-profile'
@@ -55,6 +56,7 @@ interface ProfileFailure {
   status: number
   message: string
   retryAt?: number | null
+  rateLimitSource?: RateLimitSource | null
 }
 
 export function useDeveloperProfile() {
@@ -97,6 +99,7 @@ export function useDeveloperProfile() {
               status: reason.status,
               message: reason.message,
               retryAt: reason.retryAt,
+              rateLimitSource: reason.rateLimitSource,
             })
           } else {
             setError({

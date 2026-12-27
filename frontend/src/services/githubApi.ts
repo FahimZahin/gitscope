@@ -8,17 +8,19 @@ import type {
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
 import { isValidUsername } from '../utils/githubUsername'
-import { retryDeadline, formatCooldown, remainingSeconds } from '../utils/rateLimit'
+import { retryDeadline, formatCooldown, remainingSeconds, rateLimitSource, type RateLimitSource } from '../utils/rateLimit'
 
 export { isValidUsername } from '../utils/githubUsername'
 
 export class GitHubApiError extends Error {
   status: number
   retryAt: number | null
+  rateLimitSource: RateLimitSource | null
 
-  constructor(status: number, message: string, retryAt: number | null = null) {
+  constructor(status: number, message: string, retryAt: number | null = null, source: RateLimitSource | null = null) {
     super(message)
     this.retryAt = retryAt
+    this.rateLimitSource = source
     this.name = 'GitHubApiError'
     this.status = status
   }
@@ -28,7 +30,9 @@ function apiError(response: Response, message: string): GitHubApiError {
   if (response.status !== 429) return new GitHubApiError(response.status, message)
   const now = Date.now()
   const deadline = retryDeadline(response.headers.get('Retry-After'), now)
-  return new GitHubApiError(429, `GitHub request limit reached. Wait at least ${formatCooldown(remainingSeconds(deadline, now))} before retrying.`, deadline)
+  const source = rateLimitSource(response.headers.get('X-GitScope-Rate-Limit'))
+  const service = source === 'github' ? 'GitHub' : 'GitScope'
+  return new GitHubApiError(429, `${service} request limit reached. Wait at least ${formatCooldown(remainingSeconds(deadline, now))} before retrying.`, deadline, source)
 }
 
 export async function fetchDeveloperProfile(
