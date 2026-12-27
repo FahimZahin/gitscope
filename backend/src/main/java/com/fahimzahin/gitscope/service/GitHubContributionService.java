@@ -4,6 +4,8 @@ import com.fahimzahin.gitscope.dto.ContributionCalendar;
 import com.fahimzahin.gitscope.dto.ContributionDay;
 import com.fahimzahin.gitscope.dto.GitHubContributionResponse;
 import com.fahimzahin.gitscope.exception.ContributionApiException;
+import com.fahimzahin.gitscope.config.GitHubRateLimitGuard;
+import org.springframework.http.ResponseEntity;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -42,19 +44,21 @@ public class GitHubContributionService {
 
     private final RestClient client;
     private final GitHubCredentials credentials;
+    private final GitHubRateLimitGuard rateLimitGuard;
     private final Cache<String, ContributionCalendar> cache = Caffeine.newBuilder()
             .maximumSize(100)
             .expireAfterWrite(Duration.ofMinutes(5))
             .build();
 
     @org.springframework.beans.factory.annotation.Autowired
-    public GitHubContributionService(RestClient githubRestClient, GitHubCredentials credentials) {
+    public GitHubContributionService(RestClient githubRestClient, GitHubCredentials credentials, GitHubRateLimitGuard rateLimitGuard) {
         this.client = githubRestClient;
         this.credentials = credentials;
+        this.rateLimitGuard = rateLimitGuard;
     }
 
     GitHubContributionService(RestClient client, String token) {
-        this(client, GitHubCredentials.local(token));
+        this(client, GitHubCredentials.local(token), new GitHubRateLimitGuard());
     }
 
     public ContributionCalendar getContributions(String username) {
@@ -67,22 +71,23 @@ public class GitHubContributionService {
     }
 
     private ContributionCalendar fetchCalendar(String login) {
-        GitHubContributionResponse result;
+        ResponseEntity<GitHubContributionResponse> response;
         try {
-            result = client.post()
+            response = client.post()
                     .uri("/graphql")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("query", QUERY, "variables", Map.of("login", login)))
                     .retrieve()
-                    .body(GitHubContributionResponse.class);
+                    .toEntity(GitHubContributionResponse.class);
         } catch (HttpClientErrorException.Unauthorized exception) {
             throw new ContributionApiException(503, "GitHub authentication failed. Sign in again or reauthenticate GitHub CLI and restart the local backend.");
         }
 
+        GitHubContributionResponse result = response.getBody();
         if (result == null) throw invalidCalendar();
         if (result.errors() != null && !result.errors().isEmpty()) {
             if (result.errors().stream().anyMatch(error -> "RATE_LIMITED".equals(error.type()))) {
-                throw new ContributionApiException(429, "GitHub request limit reached. Please try again later.");
+                throw rateLimitGuard.graphQlLimited(response.getHeaders());
             }
             if (result.errors().stream().anyMatch(error -> "NOT_FOUND".equals(error.type()))) {
                 throw new ContributionApiException(404, "GitHub user not found.");

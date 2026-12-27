@@ -1,6 +1,8 @@
 package com.fahimzahin.gitscope.exception;
 
 import com.fahimzahin.gitscope.dto.ApiError;
+import com.fahimzahin.gitscope.config.GitHubRateLimitGuard;
+import java.time.Duration;
 import com.fahimzahin.gitscope.persistence.DatabaseException;
 
 import java.time.Instant;
@@ -19,6 +21,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DatabaseException.class)
     public ResponseEntity<ApiError> databaseError(DatabaseException exception) {
         return error(exception.status(), exception.getMessage());
+    }
+
+    @ExceptionHandler(GitHubRateLimitException.class)
+    public ResponseEntity<ApiError> githubRateLimit(GitHubRateLimitException exception) {
+        long millis = Duration.between(Instant.now(), exception.retryAt()).toMillis();
+        long seconds = Math.max(1, (millis + 999) / 1000);
+        return ResponseEntity.status(429)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(new ApiError(429, exception.getMessage(), Instant.now().toString()));
     }
 
     @ExceptionHandler(ContributionApiException.class)
@@ -45,17 +56,9 @@ public class GlobalExceptionHandler {
 
         HttpHeaders headers = exception.getResponseHeaders();
 
-        boolean rateLimited =
-                status == 429
-                || (status == 403 && headers != null
-                && ("0".equals(headers.getFirst("X-RateLimit-Remaining"))
-                || headers.getFirst("Retry-After") != null));
-
-        if (rateLimited) {
-            return error(
-                    429,
-                    "GitHub request limit reached. Please try again later."
-            );
+        if (GitHubRateLimitGuard.isRateLimited(status, headers)) {
+            return githubRateLimit(new GitHubRateLimitException(
+                    GitHubRateLimitGuard.retryAt(headers, Instant.now())));
         }
 
         return error(

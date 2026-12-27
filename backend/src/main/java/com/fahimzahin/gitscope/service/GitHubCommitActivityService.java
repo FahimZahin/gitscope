@@ -3,6 +3,8 @@ package com.fahimzahin.gitscope.service;
 import com.fahimzahin.gitscope.dto.CommitActivity;
 import com.fahimzahin.gitscope.dto.GitHubCommitActivityResponse;
 import com.fahimzahin.gitscope.exception.ContributionApiException;
+import com.fahimzahin.gitscope.config.GitHubRateLimitGuard;
+import org.springframework.http.ResponseEntity;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.fahimzahin.gitscope.auth.GitHubCredentials;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -28,6 +30,7 @@ public class GitHubCommitActivityService {
     private static final int MONTHS = 12;
     private final RestClient client;
     private final GitHubCredentials credentials;
+    private final GitHubRateLimitGuard rateLimitGuard;
     private final Clock clock;
     private final Cache<String, CommitActivity> cache = Caffeine.newBuilder()
             .maximumSize(100)
@@ -36,17 +39,18 @@ public class GitHubCommitActivityService {
 
     @Autowired
     public GitHubCommitActivityService(RestClient githubRestClient,
-                                      GitHubCredentials credentials) {
-        this(githubRestClient, credentials, Clock.systemUTC());
+                                      GitHubCredentials credentials, GitHubRateLimitGuard rateLimitGuard) {
+        this(githubRestClient, credentials, Clock.systemUTC(), rateLimitGuard);
     }
 
     GitHubCommitActivityService(RestClient client, String token, Clock clock) {
-        this(client, GitHubCredentials.local(token), clock);
+        this(client, GitHubCredentials.local(token), clock, new GitHubRateLimitGuard());
     }
 
-    private GitHubCommitActivityService(RestClient client, GitHubCredentials credentials, Clock clock) {
+    private GitHubCommitActivityService(RestClient client, GitHubCredentials credentials, Clock clock, GitHubRateLimitGuard rateLimitGuard) {
         this.client = client;
         this.credentials = credentials;
+        this.rateLimitGuard = rateLimitGuard;
         this.clock = clock;
     }
 
@@ -81,18 +85,19 @@ public class GitHubCommitActivityService {
                     .append("totalCommitContributions totalRepositoriesWithContributedCommits restrictedContributionsCount } ");
         }
         String query = "query CommitActivity(" + arguments + ") { user(login: $login) { " + selections + " } }";
-        GitHubCommitActivityResponse result;
+        ResponseEntity<GitHubCommitActivityResponse> response;
         try {
-            result = client.post().uri("/graphql").contentType(MediaType.APPLICATION_JSON)
+            response = client.post().uri("/graphql").contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("query", query, "variables", variables))
-                    .retrieve().body(GitHubCommitActivityResponse.class);
+                    .retrieve().toEntity(GitHubCommitActivityResponse.class);
         } catch (HttpClientErrorException.Unauthorized exception) {
             throw new ContributionApiException(503, "GitHub authentication failed. Sign in again or reauthenticate GitHub CLI and restart the local backend.");
         }
+        GitHubCommitActivityResponse result = response.getBody();
         if (result == null) throw invalidActivity();
         if (result.errors() != null && !result.errors().isEmpty()) {
             if (result.errors().stream().anyMatch(error -> "RATE_LIMITED".equals(error.type()))) {
-                throw new ContributionApiException(429, "GitHub request limit reached. Please try again later.");
+                throw rateLimitGuard.graphQlLimited(response.getHeaders());
             }
             if (result.errors().stream().anyMatch(error -> "NOT_FOUND".equals(error.type()))) {
                 throw new ContributionApiException(404, "GitHub user not found.");
