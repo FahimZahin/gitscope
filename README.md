@@ -1,5 +1,7 @@
 # GitScope
 
+[![GitScope CI](https://github.com/FahimZahin/gitscope/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FahimZahin/gitscope/actions/workflows/ci.yml)
+
 ### GitHub Analytics Dashboard
 
 GitScope is a full-stack developer analytics platform designed
@@ -44,7 +46,7 @@ Under active development.
 - [x] Developer analytics history
 - [x] Exportable reports
 - [x] Docker containerization
-- [ ] CI/CD automation
+- [x] CI/CD automation
 - [ ] Production deployment
 
 ## Project Structure
@@ -437,6 +439,42 @@ Sign-in sessions are held in backend memory, so container restarts require
 sign-in again. Bookmarks and history survive. This is a local HTTP deployment,
 not a production security configuration; public deployment requires TLS,
 secure cookies, managed secrets, backups and additional hardening.
+
+## GitHub Actions CI/CD (Phase 12)
+
+The [GitScope CI workflow](.github/workflows/ci.yml) runs on pushes to
+`main`, pull requests targeting `main`, and manual dispatches from the Actions
+tab. It uses GitHub-hosted Ubuntu runners, Java 21 and Node 24.
+
+| Job | Checks |
+|---|---|
+| Backend and PostgreSQL tests | Maven verify, including both persistence integration tests against a fresh PostgreSQL 17 service |
+| Frontend lint, tests and build | Locked npm install, Oxlint, Node tests and production build |
+| Docker Compose smoke tests | After both checks pass, build the images, start a fresh stack, check health and proxied frontend/API responses |
+
+The backend job verifies that neither database integration test was skipped.
+The Compose job creates a disposable volume on its own runner; it never
+connects to your local PostgreSQL instance. Its password is a CI-only test
+value, and GitHub OAuth is disabled for smoke testing. No personal access
+token, OAuth credentials or repository secrets are needed. The real GitHub
+OAuth login and live GitHub data access remain manual checks.
+
+Successful backend and frontend jobs upload the executable JAR and production
+frontend assets as downloadable workflow artifacts (retained for seven days).
+Backend test reports are also uploaded when available, including after test
+failures. This provides continuous integration and build artifact delivery;
+it does not publish Docker images or deploy to a production server.
+
+Open the repository's Actions tab to inspect runs, view logs and download
+artifacts. To check the latest run from PowerShell with GitHub CLI installed:
+
+    gh run list --workflow ci.yml --limit 5
+    gh run watch --exit-status
+
+The second command prompts for a run when no run ID is provided. To manually
+trigger a new build, use `gh workflow run ci.yml --ref main` after the workflow
+has been pushed to the default branch. Workflow permissions are read-only for
+repository contents, and checkout does not retain the GitHub token.
 
 ## Testing
 
