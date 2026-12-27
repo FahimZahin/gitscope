@@ -147,3 +147,17 @@ jobs:
       - name: Stop CI stack
         if: always()
         run: docker compose down --remove-orphans
+
+  production-image:
+    name: Production image build
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate production configuration
+        run: sh deploy/test-production-config.sh
+      - name: Build single-origin production image
+        run: docker build -f Dockerfile.production -t gitscope:ci-production .
