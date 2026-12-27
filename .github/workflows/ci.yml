@@ -145,6 +145,9 @@ jobs:
       - name: Verify monitoring and private metrics
         shell: pwsh
         run: ./scripts/Test-Monitoring.ps1
+      - name: Verify application security protections
+        shell: pwsh
+        run: ./scripts/Test-Security.ps1
       - name: Print container logs on failure
         if: failure()
         run: |

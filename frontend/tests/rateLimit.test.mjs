@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { retryDeadline, remainingSeconds, formatCooldown } from '../src/utils/rateLimit.ts'
+import { retryDeadline, remainingSeconds, formatCooldown, rateLimitSource } from '../src/utils/rateLimit.ts'
 
 const now = Date.parse('2026-12-27T10:00:00Z')
 test('honors a positive Retry-After header', () => {
@@ -22,4 +22,11 @@ test('formats seconds, minutes and hours', () => {
   assert.equal(formatCooldown(59), '59s')
   assert.equal(formatCooldown(61), '1m 1s')
   assert.equal(formatCooldown(3661), '1h 1m 1s')
+})
+
+test('distinguishes GitHub quota limits from application or unknown limits', () => {
+  assert.equal(rateLimitSource('github'), 'github')
+  assert.equal(rateLimitSource('application'), 'application')
+  assert.equal(rateLimitSource(null), 'application')
+  assert.equal(rateLimitSource('unrecognized'), 'application')
 })
