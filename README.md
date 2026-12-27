@@ -690,6 +690,50 @@ backend rate limiting and health availability. It does not contact GitHub
 or modify accounts. CI runs the same checks. The probe consumes a loopback
 OAuth budget for at most one minute, not a real user's browser session.
 
+## Performance optimization and load testing (Phase 17)
+
+Dashboard sections now load on demand through independent React lazy/Suspense
+boundaries. The profile shell remains available while analytics code loads;
+a failed chunk has a recovery button. The Vite build manifest is checked
+after every production build, including Docker and GitHub Actions.
+The initial static JavaScript import graph must stay under 550 KiB raw
+and 180 KiB gzip. These limits exclude dynamically loaded panels, CSS,
+fonts and runtime network traffic; they are not a total-page byte budget.
+
+The local Nginx frontend compresses public fingerprinted JavaScript, CSS
+and SVG assets above 1 KiB when the browser supports gzip. It does not
+compress private API or OAuth responses. Production single-image hosting
+can apply public-asset compression at its HTTPS ingress.
+
+The existing bounded Caffeine caches coalesce concurrent misses for the
+same normalized username and credential namespace. New tests exercise
+concurrent requests against a local HTTP fixture, cache reuse, and retry
+after a failed upstream call. For PostgreSQL bookmarks and analytics history,
+an indexed existence check skips the aggregate limit count when updating
+an existing record; new records still enforce the same limits within the
+owner-locked transaction. No migration, credential or data changes are needed.
+
+With Docker Compose and monitoring running, execute:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Performance.ps1
+
+The benchmark checks asset gzip, warms two safe endpoints and then sends
+24 concurrent-workload requests per endpoint with concurrency 4:
+application health and anonymous session status. It records success,
+errors, nearest-rank p50/p95/p99, throughput and status counts in
+performance-results/load-test.json. CI uploads that report and fails if
+any measured request fails or p95 exceeds 2,500 ms. This is a deliberately
+small regression smoke test, not a stress test or production capacity
+estimate. It does not call GitHub or read/write authenticated account data;
+existing security limits remain enabled. With the monitoring overlay,
+health includes the PostgreSQL connectivity check.
+
+A custom run may use -Requests 28 -Concurrency 6 -MaxP95Ms 3000.
+Keep the test local and do not run multiple instances at the same time.
+Latencies depend on hardware and background work; client-observed
+completion times include network and client scheduling overhead.
+The generated performance-results directory is ignored by Git.
+
 ## Testing
 
 Run frontend verification from the frontend directory.
