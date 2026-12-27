@@ -1,0 +1,27 @@
+FROM node:24-bookworm-slim AS frontend-build
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --include=dev --bin-links=true
+COPY frontend/index.html frontend/vite.config.ts frontend/tsconfig*.json frontend/.oxlintrc.json ./
+COPY frontend/public/ public/
+COPY frontend/src/ src/
+COPY frontend/tests/ tests/
+RUN npm run lint && npm test && npm run build
+
+FROM maven:3.9-eclipse-temurin-21 AS backend-build
+WORKDIR /build
+COPY backend/pom.xml backend/mvnw ./
+COPY backend/.mvn/ .mvn/
+RUN chmod +x mvnw && ./mvnw -B -ntp dependency:go-offline
+COPY backend/src/ src/
+COPY --from=frontend-build /app/dist/ src/main/resources/static/
+RUN ./mvnw -B -ntp verify
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=backend-build --chown=10001:10001 /build/target/gitscope-0.0.1-SNAPSHOT.jar app.jar
+COPY --chown=10001:10001 deploy/start-production.sh /app/start-production.sh
+RUN chmod 0555 /app/start-production.sh
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["/app/start-production.sh"]
