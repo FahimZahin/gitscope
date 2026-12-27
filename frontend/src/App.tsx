@@ -145,15 +145,15 @@ function App() {
 
               {active === 'Overview' && <StatsGrid profile={profile} />}
 
-              {(active === 'Overview' || active === 'Contributions') && (
-                <LazyPanel key="ContributionAnalytics"><ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} /></LazyPanel>
+              {(active === 'Overview' || active === 'Contributions' || active === 'Developer insights') && (
+                <LazyPanel key="ContributionAnalytics"><ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} view={active === 'Developer insights' ? 'insights' : 'calendar'} /></LazyPanel>
               )}
 
               {active === 'Contributions' && (
                 <LazyPanel key="CommitActivityAnalytics"><CommitActivityAnalytics key={`commits-${profile.username}`} username={profile.username} /></LazyPanel>
               )}
 
-              {active !== 'Contributions' && (
+              {active !== 'Contributions' && active !== 'Developer insights' && (
                 <LazyPanel key="RepositoryAnalytics"><RepositoryAnalytics
                   key={`repositories-${profile.username}`}
                   username={profile.username}

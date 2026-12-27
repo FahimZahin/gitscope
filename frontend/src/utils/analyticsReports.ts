@@ -3,6 +3,7 @@ import type { AnalyticsSnapshot } from './analyticsHistory.ts'
 import { summarizeRepositories, summarizeLanguages } from './repositoryAnalytics.ts'
 import { summarizeContributions } from './contributionAnalytics.ts'
 import { summarizeCommitActivity } from './commitAnalytics.ts'
+import type { DeveloperInsights } from './developerInsights.ts'
 import type { AnalyticsReport, ReportValue } from './reportExport.ts'
 
 function report(title: string, slug: string, notes: string[], columns: AnalyticsReport['columns'], rows: ReportValue[][], now: Date): AnalyticsReport {
@@ -74,4 +75,32 @@ export function comparisonReport(left: string, right: string, sections: Comparis
     [col('Section', 1.2), col('Metric', 1.5), col('A'), col('B'), col('A minus B'), col('Coverage', 2.7)],
     sections.flatMap((section) => section.rows.map((row) => [section.title, row.label, row.left, row.right,
       row.comparable !== false && row.left !== null && row.right !== null ? row.left - row.right : null, section.note ?? null])), now)
+}
+
+export function developerInsightsReport(username: string, insights: DeveloperInsights, now = new Date()) {
+  const rounding = (value: number | null) => value === null ? null : Number(value.toFixed(2))
+  const rows: ReportValue[][] = [
+    ['Overview', 'Contributions', insights.total, 'Reported counts'],
+    ['Overview', 'Active days', insights.activeDays, insights.reportedDays + ' reported days'],
+    ['Overview', 'Active-day rate (%)', rounding(insights.activeRate), 'Denominator: reported days'],
+    ['Overview', 'Average per day', rounding(insights.average), 'Includes reported zeros'],
+    ['Overview', 'Current streak (days)', insights.trailingStreak, 'Ending on latest reported date; within range'],
+    ['Overview', 'Longest streak (days)', insights.longestStreak, 'Within selected range'],
+    ['Overview', 'Highest day', insights.bestDay?.count ?? null, insights.bestDay?.date ?? 'No active day'],
+    ['Overview', 'Highest average weekday', insights.peakWeekdays.join(', ') || null, 'By mean contribution count'],
+    ...insights.weekdays.map(row => ['Weekday average', row.name, rounding(row.average), row.total + ' contributions / ' + row.reportedDays + ' reported days']),
+    ...insights.months.map(row => ['Monthly count', row.month, row.total, row.reportedDays + '/' + row.expectedDays + ' selected days; ' + (row.complete ? 'Complete' : 'Partial')]),
+  ]
+  if (insights.trend) {
+    const t = insights.trend
+    rows.push(['28-day trend', 'Previous period', t.previousTotal, t.previousStart + ' to ' + t.previousEnd],
+      ['28-day trend', 'Recent period', t.recentTotal, t.recentStart + ' to ' + t.recentEnd],
+      ['28-day trend', 'Difference', t.difference, 'Recent minus previous'],
+      ['28-day trend', 'Change (%)', rounding(t.percentage), t.percentage === null ? 'Zero baseline' : 'Relative to previous period'])
+  } else rows.push(['28-day trend', 'Comparison', null, 'Insufficient consecutive reported days within selected range'])
+  return report('Developer insights - ' + username, username + '-insights-' + insights.range,
+    ['Selected dates: ' + insights.start + ' to ' + insights.end + '. Coverage: ' + insights.reportedDays + '/' + insights.expectedDays + ' days.',
+      'Missing days are not zero. Latest day may be incomplete; excluded from the 28-day comparison.',
+      'Counts reflect contributions visible to the authenticated viewer, not commit counts, working hours, quality or productivity.'],
+    [col('Section', 1.25), col('Metric / period', 1.7), col('Value', 1), col('Coverage / context', 2.5)], rows, now)
 }
