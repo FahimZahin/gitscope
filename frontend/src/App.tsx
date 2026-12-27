@@ -1,22 +1,24 @@
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { History, Radio, Trash2 } from 'lucide-react'
 
 import DashboardLayout, { type DashboardPage } from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
 import StatsGrid from './components/dashboard/StatsGrid'
-import ContributionAnalytics from './components/dashboard/ContributionAnalytics'
-import CommitActivityAnalytics from './components/dashboard/CommitActivityAnalytics'
-import DeveloperComparison from './components/dashboard/DeveloperComparison'
-import SavedProfiles from './components/dashboard/SavedProfiles'
-import RepositoryAnalytics from './components/dashboard/RepositoryAnalytics'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
-import AnalyticsHistory from './components/dashboard/AnalyticsHistory'
-import AccountSettings from './components/dashboard/AccountSettings'
 import { useAuthSession } from './hooks/useAuthSession'
 import { useSavedProfiles } from './hooks/useSavedProfiles'
+import LazyPanel from './components/ui/LazyPanel'
+
+const ContributionAnalytics = lazy(() => import('./components/dashboard/ContributionAnalytics'))
+const CommitActivityAnalytics = lazy(() => import('./components/dashboard/CommitActivityAnalytics'))
+const DeveloperComparison = lazy(() => import('./components/dashboard/DeveloperComparison'))
+const SavedProfiles = lazy(() => import('./components/dashboard/SavedProfiles'))
+const RepositoryAnalytics = lazy(() => import('./components/dashboard/RepositoryAnalytics'))
+const AnalyticsHistory = lazy(() => import('./components/dashboard/AnalyticsHistory'))
+const AccountSettings = lazy(() => import('./components/dashboard/AccountSettings'))
 
 function App() {
   const [active, setActive] = useState<DashboardPage>('Overview')
@@ -63,14 +65,14 @@ function App() {
       {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
       {auth.notice && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-muted">{auth.notice}</p>}
       {active === 'Settings' ? (
-        <AccountSettings auth={auth} onMyProfile={openSavedProfile} />
+        <LazyPanel key="AccountSettings"><AccountSettings auth={auth} onMyProfile={openSavedProfile} /></LazyPanel>
       ) : active === 'Saved profiles' ? (
-        <SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} />
+        <LazyPanel key="SavedProfiles"><SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} /></LazyPanel>
       ) : active === 'Analytics history' ? (
-        <AnalyticsHistory session={auth.session} initialUsername={profile?.username ?? username} />
+        <LazyPanel key="AnalyticsHistory"><AnalyticsHistory session={auth.session} initialUsername={profile?.username ?? username} /></LazyPanel>
       ) : active === 'Compare' ? (
-        <DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
-          isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} bookmarksDisabled={!savedProfiles.ready} />
+        <LazyPanel key="DeveloperComparison"><DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
+          isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} bookmarksDisabled={!savedProfiles.ready} /></LazyPanel>
       ) : (
         <>
           {history.length > 0 && (
@@ -144,19 +146,19 @@ function App() {
               {active === 'Overview' && <StatsGrid profile={profile} />}
 
               {(active === 'Overview' || active === 'Contributions') && (
-                <ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} />
+                <LazyPanel key="ContributionAnalytics"><ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} /></LazyPanel>
               )}
 
               {active === 'Contributions' && (
-                <CommitActivityAnalytics key={`commits-${profile.username}`} username={profile.username} />
+                <LazyPanel key="CommitActivityAnalytics"><CommitActivityAnalytics key={`commits-${profile.username}`} username={profile.username} /></LazyPanel>
               )}
 
               {active !== 'Contributions' && (
-                <RepositoryAnalytics
+                <LazyPanel key="RepositoryAnalytics"><RepositoryAnalytics
                   key={`repositories-${profile.username}`}
                   username={profile.username}
                   view={active === 'Repositories' ? 'repositories' : active === 'Languages' ? 'languages' : 'overview'}
-                />
+                /></LazyPanel>
               )}
             </>
           )}
