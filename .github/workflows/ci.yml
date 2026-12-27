@@ -1,0 +1,149 @@
+name: GitScope CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and PostgreSQL tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gitscope_test
+          POSTGRES_USER: gitscope
+          # Disposable CI database only; never use this password in deployment.
+          POSTGRES_PASSWORD: gitscope-ci-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U gitscope -d gitscope_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Verify backend (including PostgreSQL integration)
+        env:
+          GITSCOPE_TEST_DATABASE_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/gitscope_test
+          GITSCOPE_DATABASE_USER: gitscope
+          GITSCOPE_DATABASE_PASSWORD: gitscope-ci-test-only
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp clean verify
+      - name: Ensure database integration tests ran
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          for name in ("AccountStoreTests", "AnalyticsHistoryStoreTests"):
+              path = Path("target/surefire-reports") / f"TEST-com.fahimzahin.gitscope.persistence.{name}.xml"
+              suite = ET.parse(path).getroot()
+              if int(suite.attrib["tests"]) < 1 or int(suite.attrib.get("skipped", "0")) != 0:
+                  raise SystemExit(f"{name} did not execute every integration test")
+              print(f"{name}: integration tests executed")
+          PY
+      - name: Upload backend test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload executable backend JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitscope-backend
+          path: backend/target/gitscope-0.0.1-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  frontend:
+    name: Frontend lint, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --include=dev --bin-links=true
+      - name: Lint project files
+        run: npm run lint
+      - name: Run frontend tests
+        run: npm test
+      - name: Build production frontend
+        run: npm run build
+      - name: Upload production frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitscope-frontend
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  docker:
+    name: Docker Compose smoke tests
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Isolated database on a disposable GitHub-hosted runner.
+      GITSCOPE_DATABASE_PASSWORD: gitscope-ci-compose-only
+      GITSCOPE_GITHUB_CLIENT_ID: ''
+      GITSCOPE_GITHUB_CLIENT_SECRET: ''
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Create disposable PostgreSQL volume
+        run: docker volume create gitscope-postgres-data
+      - name: Build and start all services
+        run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Verify container health and proxied endpoints
+        shell: pwsh
+        run: ./scripts/Test-Docker.ps1
+      - name: Print container logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail 100
+      - name: Stop CI stack
+        if: always()
+        run: docker compose down --remove-orphans
