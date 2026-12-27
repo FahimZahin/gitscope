@@ -585,6 +585,65 @@ countdown parsing, bounds and formatting. This change requires rebuilding
 the backend and frontend containers. It does not modify PostgreSQL tables,
 existing OAuth settings or the production hosting configuration.
 
+## Local monitoring and observability (Phase 15)
+
+The optional monitoring overlay adds Prometheus and a provisioned Grafana
+dashboard while leaving normal Compose and production hosting unchanged.
+It uses the existing PostgreSQL volume and adds separate monitoring volumes.
+Prometheus scrapes every 15 seconds, retaining up to seven days of samples
+with a 512 MB size-retention target.
+
+From the project root in Windows PowerShell, load the existing database
+password and OAuth variables as for normal Compose. Choose a separate Grafana
+administrator password (at least 12 characters), and start the stack:
+
+    $GrafanaSecret = Read-Host "Grafana administrator password" -AsSecureString
+    $env:GITSCOPE_GRAFANA_PASSWORD = [System.Net.NetworkCredential]::new("", $GrafanaSecret).Password
+    Remove-Variable GrafanaSecret
+    docker compose -f compose.yaml -f compose.monitoring.yaml config --quiet
+    docker compose -f compose.yaml -f compose.monitoring.yaml up -d --build --wait --wait-timeout 180
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Monitoring.ps1
+
+- GitScope: http://127.0.0.1:5174/
+- Prometheus: http://127.0.0.1:19090/
+- Grafana: http://127.0.0.1:13000/ (username: admin; use the chosen password)
+- In Grafana, open Dashboards → GitScope → GitScope — Application Overview.
+
+The dashboard tracks scrape availability, application API throughput and
+response codes, p95 API duration, JVM heap and CPU, GitHub outbound HTTP
+attempts and response-header latency, cooldown events, and per-cache hit
+ratio and size. A successful GraphQL HTTP exchange can still contain an
+application-level error; GraphQL rate-limit errors are also counted by the
+cooldown counter. No usernames, request URLs, OAuth tokens, or request
+bodies are attached to the custom metrics. Traffic-dependent panels need
+some normal app usage and multiple scrapes before showing rates.
+
+The overlay also adds a lightweight PostgreSQL connectivity probe to the
+application health endpoint. The metrics endpoint is reachable only within
+the Compose app network; Nginx returns 404 for /actuator/prometheus.
+Prometheus and Grafana are published only on the host loopback, and Grafana
+requires sign-in. Do not publish these monitoring ports on the internet.
+Production observability needs an authenticated private collector or hosting
+provider integration; this overlay is not a public monitoring deployment.
+
+Use the same Compose files and environment variables for subsequent commands.
+Grafana initializes the administrator password only for a new Grafana data
+volume. Later changes to its environment variable do not reset the password.
+Keep passwords out of Git, shell history, and screenshots.
+
+To stop monitoring without deleting any data:
+
+    docker compose -f compose.yaml -f compose.monitoring.yaml stop prometheus grafana
+    docker compose up -d --no-build --wait --wait-timeout 180 --remove-orphans
+
+The second command restores the original backend exposure settings and removes
+the stopped monitoring containers, but keeps both monitoring data volumes
+and the external PostgreSQL volume. Do not use down -v or delete volumes.
+
+CI exercises the overlay with disposable credentials, checks Prometheus
+configuration and scrape health, checks JVM and cache metric availability,
+checks Grafana health, and verifies that Nginx blocks metrics.
+
 ## Testing
 
 Run frontend verification from the frontend directory.
