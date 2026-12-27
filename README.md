@@ -47,6 +47,7 @@ Under active development.
 - [x] Exportable reports
 - [x] Docker containerization
 - [x] CI/CD automation
+- [x] GitHub API rate-limit resilience
 - [ ] Production deployment (image prepared; live hosting pending)
 
 ## Project Structure
@@ -551,6 +552,38 @@ and monitoring before inviting public traffic. Production login sessions
 are not shared across replicas and are lost on a restart. Live deployment
 requires a hosting account and its actual assigned URL; the repository alone
 does not create a public service or incur hosting charges.
+
+## API rate-limit resilience (Phase 14)
+
+GitScope honors GitHub's HTTP 429 and rate-limit-indicated HTTP 403 responses,
+and GraphQL `RATE_LIMITED` errors. The shared GitHub API client tracks
+cooldowns using the `Retry-After` and exhausted-budget `X-RateLimit-Reset`
+headers. If timing information is absent or invalid, GitScope waits at least
+60 seconds. Abnormal hints are bounded to 24 hours. A final successful
+response with zero remaining requests is still returned and cached; only
+subsequent uncached upstream requests are blocked.
+
+A bounded in-memory cooldown cache isolates anonymous/local and OAuth login
+namespaces and REST versus GraphQL. The guard does not store GitHub access
+tokens. It does not automatically retry upstream requests, sleep server
+threads, or bypass GitHub quotas. In-flight requests may finish after a
+cooldown begins; the cache is per backend process/login, not a distributed
+quota manager or a public abuse-prevention rate limiter. Ordinary HTTP 403
+responses without rate-limit headers are still treated as upstream failures.
+
+The API sends HTTP 429 with a numeric `Retry-After` header. The Overview
+error screen shows a local countdown, disables retry while it is active,
+and offers GitHub sign-in when OAuth is configured and the visitor is
+anonymous. Other analytics errors include an estimated minimum wait,
+while cached successful responses remain available. Authentication uses
+the signed-in user's own GitHub allowance; it does not guarantee immediate
+success if that allowance is also exhausted.
+
+New backend tests cover header parsing, independent API families, blocked
+requests, cooldown expiry and response headers; frontend tests cover
+countdown parsing, bounds and formatting. This change requires rebuilding
+the backend and frontend containers. It does not modify PostgreSQL tables,
+existing OAuth settings or the production hosting configuration.
 
 ## Testing
 
