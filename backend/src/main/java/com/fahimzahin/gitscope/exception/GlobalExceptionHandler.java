@@ -29,6 +29,7 @@ public class GlobalExceptionHandler {
         long seconds = Math.max(1, (millis + 999) / 1000);
         return ResponseEntity.status(429)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .header("X-GitScope-Rate-Limit", "github")
                 .body(new ApiError(429, exception.getMessage(), Instant.now().toString()));
     }
 
