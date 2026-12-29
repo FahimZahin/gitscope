@@ -21,6 +21,7 @@ const AnalyticsHistory = lazy(() => import('./components/dashboard/AnalyticsHist
 const OrganizationAnalytics = lazy(() => import('./components/dashboard/OrganizationAnalytics'))
 const Recommendations = lazy(() => import('./components/dashboard/Recommendations'))
 const RepositoryMonitor = lazy(() => import('./components/dashboard/RepositoryMonitor'))
+const DeveloperPortfolio = lazy(() => import('./components/dashboard/DeveloperPortfolio'))
 const AccountSettings = lazy(() => import('./components/dashboard/AccountSettings'))
 
 function App() {
@@ -162,7 +163,9 @@ function App() {
 
               {active === 'Recommendations' && <LazyPanel key="Recommendations"><Recommendations key={profile.username + ':' + (auth.session?.authenticated ? 'signed-in' : 'anonymous')} username={profile.username} session={auth.session} /></LazyPanel>}
 
-              {active !== 'Contributions' && active !== 'Developer insights' && active !== 'Recommendations' && (
+              {active === 'Portfolio' && <LazyPanel key="DeveloperPortfolio"><DeveloperPortfolio key={profile.username} profile={profile} /></LazyPanel>}
+
+              {active !== 'Contributions' && active !== 'Developer insights' && active !== 'Recommendations' && active !== 'Portfolio' && (
                 <LazyPanel key="RepositoryAnalytics"><RepositoryAnalytics
                   key={`repositories-${profile.username}`}
                   username={profile.username}
