@@ -782,3 +782,28 @@ Run backend verification from the backend directory.
 **FahimZahin**
 
 [GitHub Profile](https://github.com/FahimZahin)
+
+## Repository health analysis (Phase 19)
+
+Open **Repository health** in the sidebar after selecting a GitHub profile.
+The dashboard displays a sortable maintenance comparison, activity distribution,
+repository age, last push/update ages, and open issues + pull requests. Filter
+by name, activity status or original projects; CSV/PDF exports include the
+filtered rows, while overview totals describe all loaded public repositories.
+
+The maintenance signal is a heuristic, not a quality/security score: push
+recency earns 80 points for 0–29 elapsed days, 55 for 30–89, 30 for 90–179,
+and 10 for 180 or more. A non-blank description adds 20 points. Archived and
+unknown-push repositories are unscored and excluded from the mean. Archived
+projects are not considered inactive. Recent metadata updates are not pushes.
+Inactivity is not evidence of abandonment, especially for stable projects.
+
+The existing cached repository endpoint returns nullable `pushedAt`,
+`issuesEnabled` and `openItems` from GitHub's repository metadata. Open items
+combine issues and pull requests, even when issues are disabled; separate
+counts are not inferred. Backlog counts do not affect scores. Unknown values
+are not treated as zero. All results are public-only, limited to the existing
+300-repository pagination cap; no per-repository requests are added.
+
+Run backend Maven verification and frontend lint, tests and production build
+before recreating the Docker services.
