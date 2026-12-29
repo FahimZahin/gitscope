@@ -136,3 +136,11 @@ export function recommendationsReport(username: string, facts: import('../types/
       'No code quality, security or productivity assessment. Unknown values are not zero. AI advice, if included, is independently labeled.'],
     [col('Suggestion', 1.2), col('Evidence', 1.8), col('Action', 3)], rows, now)
 }
+
+export function monitorAlertsReport(alerts: import('./repositoryMonitor.ts').RepositoryAlert[], now = new Date()) {
+  return report('Repository monitoring alerts', 'repository-alerts',
+    ['Manual checks compare observed cached public repository metadata. No background polling or inferred deletions.',
+      'Export includes the currently filtered alerts. Open items combine issues and pull requests.'],
+    [col('Repository', 1.4), col('Observed at (UTC)', 1.4), col('Change', 3), col('Read', .6)],
+    alerts.map(alert => [alert.username + '/' + alert.repositoryName, alert.observedAt, alert.message, alert.read]), now)
+}
