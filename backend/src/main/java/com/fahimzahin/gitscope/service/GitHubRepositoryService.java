@@ -65,7 +65,7 @@ public class GitHubRepositoryService {
             }
 
             for (GitHubRepositoryResponse repository : body) {
-                if (!repository.privateRepository()) {
+                if (!repository.privateRepository() && (repository.visibility() == null || "public".equals(repository.visibility()))) {
                     repositories.add(new DeveloperRepository(
                             repository.id(), repository.name(), repository.description(),
                             repository.language(), repository.stars(), repository.forks(),

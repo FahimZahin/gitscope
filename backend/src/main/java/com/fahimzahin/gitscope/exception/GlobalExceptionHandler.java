@@ -18,6 +18,11 @@ import org.springframework.web.client.RestClientException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(AdviceException.class)
+    public ResponseEntity<ApiError> adviceError(AdviceException exception) {
+        return error(exception.status(), exception.getMessage());
+    }
+
     @ExceptionHandler(DatabaseException.class)
     public ResponseEntity<ApiError> databaseError(DatabaseException exception) {
         return error(exception.status(), exception.getMessage());
