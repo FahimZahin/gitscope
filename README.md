@@ -807,3 +807,29 @@ are not treated as zero. All results are public-only, limited to the existing
 
 Run backend Maven verification and frontend lint, tests and production build
 before recreating the Docker services.
+
+## Organization and public-member analytics (Phase 20)
+
+Choose **Organizations** in the sidebar and search an organization login
+(e.g. `microsoft`). The public portfolio includes repository totals, primary
+language breakdown, searchable repositories, maintenance signals, and CSV/PDF
+exports. The GitHub-reported public repository count is displayed separately
+from the loaded sample.
+
+The **Public members** tab loads membership only when requested. Search and
+page through visible public members, open an individual profile, or select two
+members to prefill the existing developer comparison. Individual comparison
+is account-wide, not organization-specific contribution measurement. Members
+with non-public membership and unsupported login formats are not represented.
+This is not a list of private teams, employment, team permissions or roles.
+
+Endpoints: `GET /api/v1/github/organizations/{organization}` and
+`GET /api/v1/github/organizations/{organization}/members`. The first reads
+public organization metadata and at most three 100-repository pages. The
+second reads at most two 100-member pages from the public members endpoint.
+The backend requests public repositories explicitly, excludes private/internal
+repositories, deduplicates IDs/logins, reports pagination truncation, and never
+follows arbitrary upstream pagination URLs. Both results use separate bounded
+five-minute caches partitioned by the existing credential namespace. Existing
+rate-limit protection applies. No OAuth scope escalation, database migration,
+or per-member upstream request is required for these panels.
