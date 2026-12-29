@@ -104,3 +104,12 @@ export function developerInsightsReport(username: string, insights: DeveloperIns
       'Counts reflect contributions visible to the authenticated viewer, not commit counts, working hours, quality or productivity.'],
     [col('Section', 1.25), col('Metric / period', 1.7), col('Value', 1), col('Coverage / context', 2.5)], rows, now)
 }
+
+export function repositoryHealthReport(username: string, rows: import('./repositoryHealth.ts').RepositoryHealth[], truncated: boolean, now = new Date()) {
+  return report('Repository health - ' + username, username + '-repository-health',
+    [truncated ? 'Capped at 300 loaded public repositories; export reflects current filters.' : 'Loaded public repositories; export reflects current filters.',
+      'Heuristic: push freshness (80/55/30/10 for age <30/<90/<180/180+ days) plus 20 for description. Archived or unknown push dates are unscored. Not code quality.',
+      'Open items combine issues and PRs; unknown values are blank/N/A. Age uses elapsed 24-hour days.'],
+    [col('Repository', 2), col('Status'), col('Score'), col('Days since push'), col('Age in days'), col('Days since update'), col('Open issues + PRs'), col('Suggested review', 3)],
+    rows.map(row => [row.repository.name, row.status, row.score, row.pushAge, row.age, row.updatedAge, row.openItems, row.recommendations.join(' ')]), now)
+}

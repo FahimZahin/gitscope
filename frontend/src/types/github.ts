@@ -31,6 +31,9 @@ export interface DeveloperRepository {
   updatedAt: string
   fork: boolean
   archived: boolean
+  pushedAt?: string | null
+  issuesEnabled?: boolean | null
+  openItems?: number | null
 }
 
 export interface RepositoryOverview {
