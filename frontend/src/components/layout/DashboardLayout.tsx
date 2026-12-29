@@ -3,6 +3,7 @@ import {
   Activity,
   TrendingUp,
   HeartPulse,
+  Sparkles,
   Building2,
   BarChart3,
   Bookmark,
@@ -32,6 +33,7 @@ const navigation = [
   { name: 'Organizations', icon: Building2 },
   { name: 'Contributions', icon: Activity },
   { name: 'Developer insights', icon: TrendingUp },
+  { name: 'Recommendations', icon: Sparkles },
   { name: 'Languages', icon: Code2 },
   { name: 'Compare', icon: GitCompare },
   { name: 'Saved profiles', icon: Bookmark },
@@ -278,7 +280,7 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Organizations' ? 'Explore public organizations, repository portfolios and visible members.' : active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Recommendations' ? 'Review practical portfolio maintenance suggestions and optional AI advice.' : active === 'Organizations' ? 'Explore public organizations, repository portfolios and visible members.' : active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 
