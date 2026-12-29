@@ -6,7 +6,10 @@ import type {
   CommitActivity,
   OrganizationOverview,
   OrganizationMembers,
+  RecommendationSnapshot,
+  AiRecommendation,
 } from '../types/github'
+import { isRecommendationSnapshot, isAiRecommendation } from '../utils/recommendations'
 import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
@@ -204,5 +207,32 @@ export async function fetchOrganization(login: string, signal?: AbortSignal): Pr
 export async function fetchOrganizationMembers(login: string, signal?: AbortSignal): Promise<OrganizationMembers> {
   const data = await organizationRequest(login, true, signal)
   if (!isOrganizationMembers(data)) throw new GitHubApiError(502, 'Invalid public member data received.')
+  return data
+}
+
+async function recommendationsRequest(username: string, csrf: string | null, signal?: AbortSignal): Promise<unknown> {
+  if (!isValidUsername(username)) throw new GitHubApiError(400, 'Enter a valid GitHub username.')
+  const response = await fetch('/api/v1/github/users/' + encodeURIComponent(username) + '/recommendations' + (csrf ? '/ai' : ''),
+    { method: csrf ? 'POST' : 'GET', signal, credentials: 'same-origin', cache: 'no-store',
+      headers: csrf ? { Accept: 'application/json', 'X-GitScope-CSRF': csrf } : { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = 'Unable to load recommendations.'
+    try {
+      const error: ApiErrorResponse = await response.json()
+      if (typeof error.message === 'string') message = error.message
+    } catch { /* fallback */ }
+    throw apiError(response, message)
+  }
+  return response.json()
+}
+export async function fetchRecommendations(username: string, signal?: AbortSignal): Promise<RecommendationSnapshot> {
+  const data = await recommendationsRequest(username, null, signal)
+  if (!isRecommendationSnapshot(data)) throw new GitHubApiError(502, 'Invalid recommendation data.')
+  return data
+}
+export async function generateAiRecommendations(username: string, csrf: string, signal?: AbortSignal): Promise<AiRecommendation> {
+  if (!csrf) throw new GitHubApiError(403, 'Sign in to generate AI recommendations.')
+  const data = await recommendationsRequest(username, csrf, signal)
+  if (!isAiRecommendation(data)) throw new GitHubApiError(502, 'Invalid AI recommendation response.')
   return data
 }

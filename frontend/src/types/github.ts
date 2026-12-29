@@ -77,3 +77,19 @@ export interface OrganizationMembers {
   members: string[]
   truncated: boolean
 }
+
+export interface RecommendationFacts {
+  loaded: number
+  truncated: boolean
+  original: number
+  archived: number
+  reviewable: number
+  inactive: number
+  unknownPush: number
+  missingDescriptions: number
+  knownBacklogs: number
+  openItems: number
+}
+
+export interface RecommendationSnapshot { facts: RecommendationFacts; aiAvailable: boolean }
+export interface AiRecommendation { facts: RecommendationFacts; advice: string }

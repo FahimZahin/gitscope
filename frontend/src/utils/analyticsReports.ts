@@ -121,3 +121,18 @@ export function organizationMembersReport(login: string, members: string[], trun
     [col('Public GitHub username', 2), col('Profile URL', 3)],
     members.map(member => [member, 'https://github.com/' + member]), now)
 }
+
+export function recommendationsReport(username: string, facts: import('../types/github').RecommendationFacts,
+    recommendations: import('./recommendations.ts').Recommendation[], ai: string | null, now = new Date()) {
+  const rows: ReportValue[][] = recommendations.map(row => [row.title, row.evidence, row.action])
+  if (ai) {
+    // Bound each row so a long provider response fits on a PDF page.
+    const chunks = ai.match(/[\s\S]{1,500}/gu) ?? []
+    chunks.forEach((chunk, index) => rows.push(['AI-generated advice ' + (index + 1) + '/' + chunks.length,
+      'Based on aggregate public metadata; verify before acting.', chunk]))
+  }
+  return report('Developer recommendations - ' + username, username + '-recommendations',
+    ['Loaded public repositories: ' + facts.loaded + (facts.truncated ? ' (capped sample)' : '') + '; reviewable non-archived originals: ' + facts.reviewable + '.',
+      'No code quality, security or productivity assessment. Unknown values are not zero. AI advice, if included, is independently labeled.'],
+    [col('Suggestion', 1.2), col('Evidence', 1.8), col('Action', 3)], rows, now)
+}
