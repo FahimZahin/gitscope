@@ -20,6 +20,7 @@ const RepositoryAnalytics = lazy(() => import('./components/dashboard/Repository
 const AnalyticsHistory = lazy(() => import('./components/dashboard/AnalyticsHistory'))
 const OrganizationAnalytics = lazy(() => import('./components/dashboard/OrganizationAnalytics'))
 const Recommendations = lazy(() => import('./components/dashboard/Recommendations'))
+const RepositoryMonitor = lazy(() => import('./components/dashboard/RepositoryMonitor'))
 const AccountSettings = lazy(() => import('./components/dashboard/AccountSettings'))
 
 function App() {
@@ -66,7 +67,9 @@ function App() {
 
       {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
       {auth.notice && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-muted">{auth.notice}</p>}
-      {active === 'Organizations' ? (
+      {active === 'Repository monitor' ? (
+        <LazyPanel key="RepositoryMonitor"><RepositoryMonitor session={auth.session} initialUsername={profile?.username ?? username} /></LazyPanel>
+      ) : active === 'Organizations' ? (
         <LazyPanel key="OrganizationAnalytics"><OrganizationAnalytics onOpen={openSavedProfile} onCompare={compareSavedProfiles} /></LazyPanel>
       ) : active === 'Settings' ? (
         <LazyPanel key="AccountSettings"><AccountSettings auth={auth} onMyProfile={openSavedProfile} /></LazyPanel>
