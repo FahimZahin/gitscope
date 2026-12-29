@@ -866,3 +866,30 @@ provider-side project usage alerts/limits and verify billing separately.
 Routes: `GET /api/v1/github/users/{username}/recommendations` and
 `POST /api/v1/github/users/{username}/recommendations/ai` (no body, valid
 session and CSRF header required). No new dependencies or database migration.
+
+## Repository monitoring and alerts (Phase 22)
+
+Open **Repository monitor**, sign in with GitHub, load a developer's public
+repositories, and add a selected repository to your watchlist. The initial
+observation is a baseline, not an alert. Use **Check now** to compare the latest
+available cached public metadata with the previous successful observation.
+The inbox records changes to stars, forks, combined open issue/PR counts,
+repository rename, newer push timestamps, archive status and crossing a
+90-day inactivity threshold. Unknown values do not produce fabricated deltas.
+If the repository cannot be found in the loaded list (including the 300-repo
+cap), the last observation remains intact, and no deletion is inferred.
+
+Each account can watch 20 repositories and retain the latest 200 change alerts.
+Mark individual or all alerts read, filter unread alerts, and export the
+filtered inbox. Removing a watch removes its associated alerts. Checks require
+at least 60 seconds between observations of that repository. Data is cached
+for up to five minutes, so changes are observations rather than real-time
+notifications. There is no scheduled background polling, email delivery,
+or persisted OAuth token; when signed out, no checks occur.
+
+The schema initializer creates two new tables idempotently using the existing
+PostgreSQL volume. Watch and alert writes are scoped to the authenticated
+GitHub account, require the session CSRF header, and use the existing owner
+transaction lock. No secrets or private repository data are stored.
+The existing PostgreSQL CI test job exercises the new persistence integration
+tests using its separate test database.
