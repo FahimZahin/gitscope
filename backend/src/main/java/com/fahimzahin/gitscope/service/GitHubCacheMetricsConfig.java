@@ -9,13 +9,14 @@ import org.springframework.context.annotation.Configuration;
 public class GitHubCacheMetricsConfig {
     @Bean
     SmartInitializingSingleton githubCacheMetrics(MeterRegistry registry, GitHubProfileService profiles,
-            GitHubRepositoryService repositories, GitHubContributionService contributions, GitHubCommitActivityService commits) {
+            GitHubRepositoryService repositories, GitHubContributionService contributions, GitHubCommitActivityService commits, GitHubOrganizationService organizations) {
         // Register only once all singleton beans are constructed; avoid a registry initialization cycle.
         return () -> {
             profiles.bindCacheMetrics(registry);
             repositories.bindCacheMetrics(registry);
             contributions.bindCacheMetrics(registry);
             commits.bindCacheMetrics(registry);
+            organizations.bindCacheMetrics(registry);
         };
     }
 }
