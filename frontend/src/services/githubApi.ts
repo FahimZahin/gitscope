@@ -4,7 +4,10 @@ import type {
   RepositoryOverview,
   ContributionCalendar,
   CommitActivity,
+  OrganizationOverview,
+  OrganizationMembers,
 } from '../types/github'
+import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
 import { isValidUsername } from '../utils/githubUsername'
@@ -172,5 +175,34 @@ export async function fetchCommitActivity(username: string, signal?: AbortSignal
   }
   const data: unknown = await response.json()
   if (!isCommitActivity(data)) throw new GitHubApiError(502, 'Invalid commit activity received.')
+  return data
+}
+
+async function organizationRequest(login: string, members: boolean, signal?: AbortSignal): Promise<unknown> {
+  if (!isValidUsername(login)) throw new GitHubApiError(400, 'Enter a valid GitHub organization name.')
+  const response = await fetch('/api/v1/github/organizations/' + encodeURIComponent(login) + (members ? '/members' : ''),
+    { signal, headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = members ? 'Unable to load public members.' : 'Unable to load the organization.'
+    try {
+      const error: ApiErrorResponse = await response.json()
+      if (typeof error.message === 'string') message = error.message
+    } catch { /* keep fallback */ }
+    if (response.status === 404) message = 'GitHub organization not found or not publicly accessible.'
+    throw apiError(response, message)
+  }
+  return response.json()
+}
+
+export async function fetchOrganization(login: string, signal?: AbortSignal): Promise<OrganizationOverview> {
+  const data = await organizationRequest(login, false, signal)
+  if (!isOrganizationOverview(data) || data.login.toLowerCase() !== login.toLowerCase())
+    throw new GitHubApiError(502, 'Invalid organization data received.')
+  return data
+}
+
+export async function fetchOrganizationMembers(login: string, signal?: AbortSignal): Promise<OrganizationMembers> {
+  const data = await organizationRequest(login, true, signal)
+  if (!isOrganizationMembers(data)) throw new GitHubApiError(502, 'Invalid public member data received.')
   return data
 }

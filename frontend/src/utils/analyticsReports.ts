@@ -113,3 +113,11 @@ export function repositoryHealthReport(username: string, rows: import('./reposit
     [col('Repository', 2), col('Status'), col('Score'), col('Days since push'), col('Age in days'), col('Days since update'), col('Open issues + PRs'), col('Suggested review', 3)],
     rows.map(row => [row.repository.name, row.status, row.score, row.pushAge, row.age, row.updatedAge, row.openItems, row.recommendations.join(' ')]), now)
 }
+
+export function organizationMembersReport(login: string, members: string[], truncated: boolean, now = new Date()) {
+  return report('Public organization members - ' + login, login + '-public-members',
+    [truncated ? 'Capped at two pages (200 public members); includes matching filtered rows only.' : 'Public membership only; includes matching filtered rows.',
+      'Does not include private memberships or establish team assignments, roles, or organization-specific activity.'],
+    [col('Public GitHub username', 2), col('Profile URL', 3)],
+    members.map(member => [member, 'https://github.com/' + member]), now)
+}

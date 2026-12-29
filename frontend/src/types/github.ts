@@ -64,3 +64,16 @@ export interface CommitActivity {
   asOf: string
   months: CommitActivityMonth[]
 }
+
+export interface OrganizationOverview {
+  login: string
+  name: string | null
+  description: string | null
+  publicRepos: number | null
+  repositoryOverview: RepositoryOverview
+}
+
+export interface OrganizationMembers {
+  members: string[]
+  truncated: boolean
+}
