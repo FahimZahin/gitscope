@@ -22,7 +22,8 @@ class GitHubRepositoryServiceTests {
             String json = """
                     [
                       {"id":1,"name":"project","language":"Java","stargazers_count":12,
-                       "forks_count":2,"created_at":"2025-11-15T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","fork":true,"archived":false,"private":false},
+                       "forks_count":2,"created_at":"2025-11-15T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","fork":true,"archived":false,"private":false,
+                       "pushed_at":"2025-12-25T00:00:00Z","has_issues":true,"open_issues_count":7},
                       {"id":2,"name":"hidden","private":true,"fork":false,"archived":false,"stargazers_count":0,"forks_count":0}
                     ]
                     """;
@@ -43,6 +44,9 @@ class GitHubRepositoryServiceTests {
             assertEquals("2025-11-15T00:00:00Z", result.repositories().getFirst().createdAt());
             assertEquals("2026-01-01T00:00:00Z", result.repositories().getFirst().updatedAt());
             assertTrue(result.repositories().getFirst().fork());
+            assertEquals("2025-12-25T00:00:00Z", result.repositories().getFirst().pushedAt());
+            assertEquals(Boolean.TRUE, result.repositories().getFirst().issuesEnabled());
+            assertEquals(7, result.repositories().getFirst().openItems());
             assertFalse(result.truncated());
             assertSame(result, service.getRepositories("octocat"));
             assertEquals(1, calls.get());
@@ -74,6 +78,9 @@ class GitHubRepositoryServiceTests {
             assertEquals(3, calls.get());
             assertEquals(3, result.repositories().size());
             assertTrue(result.truncated());
+            assertNull(result.repositories().getFirst().pushedAt());
+            assertNull(result.repositories().getFirst().issuesEnabled());
+            assertNull(result.repositories().getFirst().openItems());
         } finally {
             server.stop(0);
         }

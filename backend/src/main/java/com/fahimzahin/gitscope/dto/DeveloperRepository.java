@@ -10,5 +10,8 @@ public record DeveloperRepository(
         String createdAt,
         String updatedAt,
         boolean fork,
-        boolean archived
+        boolean archived,
+        String pushedAt,
+        Boolean issuesEnabled,
+        Integer openItems
 ) {}

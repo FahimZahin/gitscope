@@ -15,5 +15,8 @@ public record GitHubRepositoryResponse(
         @JsonProperty("updated_at") String updatedAt,
         boolean fork,
         boolean archived,
-        @JsonProperty("private") boolean privateRepository
+        @JsonProperty("private") boolean privateRepository,
+        @JsonProperty("pushed_at") String pushedAt,
+        @JsonProperty("has_issues") Boolean issuesEnabled,
+        @JsonProperty("open_issues_count") Integer openItems
 ) {}

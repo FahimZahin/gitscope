@@ -13,7 +13,7 @@ class AnalyticsSnapshotTests {
     }
 
     private DeveloperRepository repo(long id, int stars, int forks) {
-        return new DeveloperRepository(id, "repo", null, null, stars, forks, null, null, false, false);
+        return new DeveloperRepository(id, "repo", null, null, stars, forks, null, null, false, false, null, null, null);
     }
 
     @Test
