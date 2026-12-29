@@ -32,6 +32,9 @@ services:
       GITSCOPE_GITHUB_CLIENT_SECRET: ${GITSCOPE_GITHUB_CLIENT_SECRET:-}
       GITSCOPE_GITHUB_CALLBACK_URL: http://127.0.0.1:5174/api/auth/github/callback
       GITSCOPE_COOKIE_SECURE: "false"
+      GITSCOPE_OPENAI_API_KEY: ${GITSCOPE_OPENAI_API_KEY:-}
+      GITSCOPE_AI_OWNER: ${GITSCOPE_AI_OWNER:-}
+      GITSCOPE_AI_MODEL: ${GITSCOPE_AI_MODEL:-gpt-6.1-terra}
     depends_on:
       db:
         condition: service_healthy
