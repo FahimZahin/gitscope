@@ -833,3 +833,36 @@ follows arbitrary upstream pagination URLs. Both results use separate bounded
 five-minute caches partitioned by the existing credential namespace. Existing
 rate-limit protection applies. No OAuth scope escalation, database migration,
 or per-member upstream request is required for these panels.
+
+## Developer recommendations (Phase 21)
+
+Open **Recommendations** after loading a developer profile. Rule-based advice
+works without OpenAI credentials and uses the existing cached public repository
+response. It focuses on non-archived original repositories, with unknown push
+dates and unknown combined issue/PR counts kept separate. No code inspection,
+quality rating, skill or productivity inference is performed.
+
+Optional OpenAI advice requires a deliberate consent checkbox and click, a valid
+GitHub OAuth session with CSRF protection, and a match between the selected
+profile, authenticated username and the operator-configured `GITSCOPE_AI_OWNER`.
+The backend sends only aggregate numeric/boolean public-repository metadata
+(no username, repository names, source code, private contribution statistics,
+GitHub tokens or user-supplied prompts). The HTTPS Responses API call uses a
+server-only `GITSCOPE_OPENAI_API_KEY`, `store:false`, no tools or redirects,
+a 30-second read timeout and 750 output-token limit. The model is configurable
+with `GITSCOPE_AI_MODEL` (default `gpt-6.1-terra`). AI responses are plain text,
+clearly labeled and not stored by GitScope. Provider fees and provider data
+retention policies may still apply. API errors leave rule-based advice available.
+
+Local Docker Compose passes these optional variables to the backend only.
+Configure an API key in your PowerShell environment using a secure prompt,
+never in source control, the frontend or screenshots. Set the owner to your
+own GitHub username. Recreate the backend to apply changes. Leave the key and
+owner empty to disable AI; no calls occur automatically. A process-local
+limit of 10 attempted requests per UTC day and one simultaneous request reduces
+cost exposure but resets on restart; it is not a billing cap. Configure
+provider-side project usage alerts/limits and verify billing separately.
+
+Routes: `GET /api/v1/github/users/{username}/recommendations` and
+`POST /api/v1/github/users/{username}/recommendations/ai` (no body, valid
+session and CSRF header required). No new dependencies or database migration.
