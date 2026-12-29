@@ -893,3 +893,22 @@ GitHub account, require the session CSRF header, and use the existing owner
 transaction lock. No secrets or private repository data are stored.
 The existing PostgreSQL CI test job exercises the new persistence integration
 tests using its separate test database.
+
+## Developer portfolio generator (Phase 23)
+
+Search for a developer and open **Portfolio**. The builder uses the loaded
+public profile and repositories, prioritizing up to six non-archived original
+repositories by stars initially. Customize the title, introduction, theme,
+public counts and up to eight featured projects. Forks and archived projects
+are explicitly labeled. Language counts cover selected repositories only.
+
+Export a self-contained, responsive HTML page (no scripts or remote assets),
+Markdown suitable for a README after review, or a tabular PDF summary. Open
+the HTML file in a browser and print to PDF for the styled version or for
+Unicode text; the existing PDF summary uses Latin-1. Verify the generated
+content before publishing. Counts are snapshots and language labels are not
+proof of proficiency. The loaded repository list may be capped at 300.
+
+The editor is client-side: it does not write a GitHub repository, publish a
+website, persist edits after leaving the page, or require a new API, database
+migration or dependency. Only the existing public-profile API data is used.
