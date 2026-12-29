@@ -41,7 +41,8 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
         if (path.equals("/api/auth/session")) return RequestBudget.Group.SESSION;
         if (path.startsWith("/api/auth/")) return RequestBudget.Group.OAUTH;
         if (path.equals("/api/saved-profiles") || path.startsWith("/api/saved-profiles/")
-                || path.startsWith("/api/analytics-history/")) return RequestBudget.Group.ACCOUNT;
+                || path.startsWith("/api/analytics-history/") || path.equals("/api/repository-monitor")
+                || path.startsWith("/api/repository-monitor/")) return RequestBudget.Group.ACCOUNT;
         return RequestBudget.Group.OTHER;
     }
 
