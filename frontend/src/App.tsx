@@ -18,6 +18,7 @@ const DeveloperComparison = lazy(() => import('./components/dashboard/DeveloperC
 const SavedProfiles = lazy(() => import('./components/dashboard/SavedProfiles'))
 const RepositoryAnalytics = lazy(() => import('./components/dashboard/RepositoryAnalytics'))
 const AnalyticsHistory = lazy(() => import('./components/dashboard/AnalyticsHistory'))
+const OrganizationAnalytics = lazy(() => import('./components/dashboard/OrganizationAnalytics'))
 const AccountSettings = lazy(() => import('./components/dashboard/AccountSettings'))
 
 function App() {
@@ -64,7 +65,9 @@ function App() {
 
       {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
       {auth.notice && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-muted">{auth.notice}</p>}
-      {active === 'Settings' ? (
+      {active === 'Organizations' ? (
+        <LazyPanel key="OrganizationAnalytics"><OrganizationAnalytics onOpen={openSavedProfile} onCompare={compareSavedProfiles} /></LazyPanel>
+      ) : active === 'Settings' ? (
         <LazyPanel key="AccountSettings"><AccountSettings auth={auth} onMyProfile={openSavedProfile} /></LazyPanel>
       ) : active === 'Saved profiles' ? (
         <LazyPanel key="SavedProfiles"><SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} /></LazyPanel>
