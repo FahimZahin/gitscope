@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Activity,
   TrendingUp,
+  HeartPulse,
   BarChart3,
   Bookmark,
   ChevronLeft,
@@ -26,6 +27,7 @@ import { isValidUsername } from '../../utils/githubUsername'
 const navigation = [
   { name: 'Overview', icon: LayoutDashboard },
   { name: 'Repositories', icon: GitFork },
+  { name: 'Repository health', icon: HeartPulse },
   { name: 'Contributions', icon: Activity },
   { name: 'Developer insights', icon: TrendingUp },
   { name: 'Languages', icon: Code2 },
@@ -274,7 +276,7 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 

@@ -1,3 +1,4 @@
+import RepositoryHealth from './RepositoryHealth'
 import ReportExport from '../ui/ReportExport'
 import { repositoryReport } from '../../utils/analyticsReports'
 import { useRepositories } from '../../hooks/useRepositories'
@@ -8,7 +9,7 @@ import RepositoryTimeline from './RepositoryTimeline'
 
 export default function RepositoryAnalytics({ username, view }: {
   username: string
-  view: 'overview' | 'repositories' | 'languages'
+  view: 'overview' | 'repositories' | 'languages' | 'health'
 }) {
   const { data, error, retry } = useRepositories(username)
 
@@ -27,6 +28,8 @@ export default function RepositoryAnalytics({ username, view }: {
   if (!data) {
     return <section role="status" className="panel p-6 text-sm text-muted">Loading public repositories…</section>
   }
+
+  if (view === 'health') return <RepositoryHealth username={username} data={data} />
 
   return (
     <section className="space-y-5" aria-label="Live repository analytics">

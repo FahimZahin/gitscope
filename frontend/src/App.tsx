@@ -157,7 +157,7 @@ function App() {
                 <LazyPanel key="RepositoryAnalytics"><RepositoryAnalytics
                   key={`repositories-${profile.username}`}
                   username={profile.username}
-                  view={active === 'Repositories' ? 'repositories' : active === 'Languages' ? 'languages' : 'overview'}
+                  view={active === 'Repositories' ? 'repositories' : active === 'Languages' ? 'languages' : active === 'Repository health' ? 'health' : 'overview'}
                 /></LazyPanel>
               )}
             </>
