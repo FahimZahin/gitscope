@@ -1233,3 +1233,29 @@ To verify locally, run `npm.cmd ci --include=dev`, `npm.cmd run lint`,
 `npm.cmd run test:coverage`, `npm.cmd run build`, and the Playwright browser
 tests from the frontend directory. A frontend image rebuild is sufficient
 for the Docker Compose installation.
+
+## Phase 31 — Customizable Overview Dashboard
+
+Select **Customize dashboard** on the Overview page to show, hide, or move
+five independent widgets: profile statistics, contribution activity,
+repository totals, top languages, and repository list. The profile identity
+card stays visible. Select **Restore defaults** to recover the original
+widget order and visibility, including when every widget is hidden.
+
+The layout is shared across searched developers and persists in this
+browser's local storage under `gitscope-overview-layout`. Preferences are
+validated against the versioned widget list; malformed values revert to
+defaults. Blocked storage allows session-only customization. Preferences are
+not synchronized to a GitScope account or another browser.
+
+Visible repository widgets share one repository-loading hook. Hiding all
+repository widgets avoids starting repository requests from Overview;
+hiding contributions unmounts their analytics component. Requests already
+sent to GitHub cannot be undone, and showing a widget again may request fresh
+data. Dedicated analytics pages and report contents remain unchanged.
+
+Controls support keyboard navigation and announce position changes. All new
+labels are available in English and Bangla. Unit tests cover layout validation,
+storage, ordering and visibility; Playwright tests cover browser persistence,
+reset, request suppression, shared repository loading and mobile localization.
+No new dependencies or database changes are required.
