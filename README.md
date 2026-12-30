@@ -1259,3 +1259,31 @@ labels are available in English and Bangla. Unit tests cover layout validation,
 storage, ordering and visibility; Playwright tests cover browser persistence,
 reset, request suppression, shared repository loading and mobile localization.
 No new dependencies or database changes are required.
+
+## Phase 32 — Repository Detail and Deep-Dive Analytics
+
+Choose **Analyze** on a repository in Overview, Repositories, or an
+organization's repository list. The detail dialog shows stars and forks
+received, competition ranks (ties share a position), share of the loaded
+total, loaded repository averages, creation/update/push dates, issues
+availability and reported open issues plus pull requests. The existing
+maintenance heuristic and suggested reviews are reused. Close with the
+close button or Escape; the list's filters and pagination are retained.
+
+Rank and share use the entire loaded public repository set, not the filtered
+list or the whole of GitHub. Forks and archived projects are included; the
+panel flags truncated sets. Invalid or unknown counts are excluded from
+rankings; zero totals have no percentage share. Missing metadata is shown
+as unavailable, not as a zero. Maintenance signals are metadata heuristics,
+not code-quality judgments; dates are displayed in UTC.
+
+The individual CSV and PDF reports use the existing safe export helpers and
+contain only the selected repository plus aggregate context. Reports remain
+in English. The dialog supports English/Bangla, keyboard controls and
+responsive layouts. It performs no additional API calls: data has the
+freshness of the loaded repository response, and it does not show individual
+commits, release history, code-level metrics or language byte breakdowns.
+No backend changes, database migrations or dependencies are required.
+
+Run the frontend lint, coverage, build and Playwright suites. Tests cover
+ties, zero totals, unknown values, export scope and keyboard interaction.
