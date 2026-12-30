@@ -92,3 +92,22 @@ test('mobile navigation opens, closes and selects a dashboard page', async ({pag
   await expect(page.getByRole('heading',{name:'Portfolio builder'})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+test('ranks a selected group with tied values and exports a CSV', async ({page,mockedApi}) => {
+  await page.getByRole('button',{name:'Leaderboard',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Build a leaderboard'})).toBeVisible()
+  const input=page.getByRole('textbox',{name:'GitHub username',exact:true}).last()
+  await input.fill('second-user')
+  await page.getByRole('button',{name:'Add developer'}).click()
+  await page.getByRole('button',{name:'Rank developers'}).click()
+  await expect(page.getByText(/2 of 2 ranked/)).toBeVisible()
+  await expect(page.getByLabel('Rank 1',{exact:true})).toHaveCount(2)
+  const downloadPromise=page.waitForEvent('download')
+  await page.getByRole('button',{name:'CSV',exact:true}).click()
+  const download=await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/gitscope-leaderboard-followers-.*\.csv/)
+  const csv=await readFile(await download.path(),'utf8')
+  expect(csv).toContain('FahimZahin')
+  expect(csv).toContain('second-user')
+  expect(mockedApi.calls.some(path=>path.endsWith('/second-user/repositories'))).toBe(false)
+})

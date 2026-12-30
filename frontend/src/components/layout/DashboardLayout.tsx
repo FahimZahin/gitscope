@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Activity,
   TrendingUp,
+  Trophy,
   HeartPulse,
   BriefcaseBusiness,
   Bell,
@@ -40,6 +41,7 @@ const navigation = [
   { name: 'Portfolio', icon: BriefcaseBusiness },
   { name: 'Languages', icon: Code2 },
   { name: 'Compare', icon: GitCompare },
+  { name: 'Leaderboard', icon: Trophy },
   { name: 'Saved profiles', icon: Bookmark },
   { name: 'Analytics history', icon: History },
   { name: 'Settings', icon: Settings },
@@ -284,7 +286,7 @@ export default function DashboardLayout({
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Portfolio' ? 'Build a downloadable developer portfolio from public GitHub data.' : active === 'Repository monitor' ? 'Track changes in public repositories and review saved alerts.' : active === 'Recommendations' ? 'Review practical portfolio maintenance suggestions and optional AI advice.' : active === 'Organizations' ? 'Explore public organizations, repository portfolios and visible members.' : active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Leaderboard' ? 'Rank a selected group of developers by a chosen GitHub metric.' : active === 'Portfolio' ? 'Build a downloadable developer portfolio from public GitHub data.' : active === 'Repository monitor' ? 'Track changes in public repositories and review saved alerts.' : active === 'Recommendations' ? 'Review practical portfolio maintenance suggestions and optional AI advice.' : active === 'Organizations' ? 'Explore public organizations, repository portfolios and visible members.' : active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
             </p>
           </div>
 

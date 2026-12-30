@@ -15,6 +15,7 @@ import LazyPanel from './components/ui/LazyPanel'
 const ContributionAnalytics = lazy(() => import('./components/dashboard/ContributionAnalytics'))
 const CommitActivityAnalytics = lazy(() => import('./components/dashboard/CommitActivityAnalytics'))
 const DeveloperComparison = lazy(() => import('./components/dashboard/DeveloperComparison'))
+const DeveloperLeaderboard = lazy(() => import('./components/dashboard/DeveloperLeaderboard'))
 const SavedProfiles = lazy(() => import('./components/dashboard/SavedProfiles'))
 const RepositoryAnalytics = lazy(() => import('./components/dashboard/RepositoryAnalytics'))
 const AnalyticsHistory = lazy(() => import('./components/dashboard/AnalyticsHistory'))
@@ -78,6 +79,8 @@ function App() {
         <LazyPanel key="SavedProfiles"><SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} /></LazyPanel>
       ) : active === 'Analytics history' ? (
         <LazyPanel key="AnalyticsHistory"><AnalyticsHistory session={auth.session} initialUsername={profile?.username ?? username} /></LazyPanel>
+      ) : active === 'Leaderboard' ? (
+        <LazyPanel key="DeveloperLeaderboard"><DeveloperLeaderboard initialUsername={profile?.username ?? username} saved={savedProfiles.profiles} onOpen={openSavedProfile} /></LazyPanel>
       ) : active === 'Compare' ? (
         <LazyPanel key="DeveloperComparison"><DeveloperComparison initialUsername={comparisonSeed?.[0] ?? profile?.username ?? username} initialOpponent={comparisonSeed?.[1]}
           isSaved={savedProfiles.isSaved} onToggleSave={savedProfiles.toggle} bookmarksDisabled={!savedProfiles.ready} /></LazyPanel>
