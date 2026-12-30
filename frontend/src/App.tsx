@@ -9,6 +9,7 @@ import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
 import { useAuthSession } from './hooks/useAuthSession'
+import { usePwa } from './hooks/usePwa'
 import { useSavedProfiles } from './hooks/useSavedProfiles'
 import LazyPanel from './components/ui/LazyPanel'
 
@@ -29,6 +30,7 @@ function App() {
   const [active, setActive] = useState<DashboardPage>('Overview')
   const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
   const auth = useAuthSession()
+  const pwa = usePwa()
   const savedProfiles = useSavedProfiles(auth.session)
   const {
     username,
@@ -65,6 +67,7 @@ function App() {
       onSearch={searchDeveloper}
       auth={auth}
     >
+      {!pwa.online && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">You are offline. Live analytics and account actions need a connection.</p>}
       {savedProfiles.warning && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">{savedProfiles.warning}</p>}
 
       {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
@@ -74,7 +77,7 @@ function App() {
       ) : active === 'Organizations' ? (
         <LazyPanel key="OrganizationAnalytics"><OrganizationAnalytics onOpen={openSavedProfile} onCompare={compareSavedProfiles} /></LazyPanel>
       ) : active === 'Settings' ? (
-        <LazyPanel key="AccountSettings"><AccountSettings auth={auth} onMyProfile={openSavedProfile} /></LazyPanel>
+        <LazyPanel key="AccountSettings"><AccountSettings auth={auth} onMyProfile={openSavedProfile} pwa={pwa} /></LazyPanel>
       ) : active === 'Saved profiles' ? (
         <LazyPanel key="SavedProfiles"><SavedProfiles profiles={savedProfiles.profiles} storageLabel={savedProfiles.storageLabel} accountMode={savedProfiles.accountMode} ready={savedProfiles.ready} loading={savedProfiles.loading} onRefresh={savedProfiles.refresh} onOpen={openSavedProfile} onRemove={savedProfiles.remove} onCompare={compareSavedProfiles} /></LazyPanel>
       ) : active === 'Analytics history' ? (
