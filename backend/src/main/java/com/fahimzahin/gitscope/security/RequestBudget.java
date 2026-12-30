@@ -9,7 +9,7 @@ import java.util.function.LongSupplier;
 /** Process-local fixed windows. No user-controlled headers or secrets in keys. */
 public final class RequestBudget {
     public enum Group {
-        ANALYTICS(120, 600), OAUTH(20, 120), SESSION(120, 600), ACCOUNT(60, 300), OTHER(60, 300);
+        ANALYTICS(120, 600), OAUTH(20, 120), SESSION(120, 600), ACCOUNT(60, 300), OTHER(60, 300), WEBHOOK(60, 120);
         final int peerLimit;
         final int totalLimit;
         Group(int peerLimit, int totalLimit) {

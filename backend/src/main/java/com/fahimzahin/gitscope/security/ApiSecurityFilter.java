@@ -26,6 +26,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class ApiSecurityFilter extends OncePerRequestFilter {
     static final int MAX_BODY_BYTES = 16 * 1024;
+    public static final String WEBHOOK_PATH = "/api/webhooks/github";
+    static final int MAX_WEBHOOK_BYTES = 256 * 1024;
     private static final int MAX_TARGET_CHARS = 4096;
     private final MeterRegistry registry;
     private final boolean hsts;
@@ -37,6 +39,7 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
     }
 
     static RequestBudget.Group group(String path) {
+        if (path.equals(WEBHOOK_PATH)) return RequestBudget.Group.WEBHOOK;
         if (path.startsWith("/api/v1/github/")) return RequestBudget.Group.ANALYTICS;
         if (path.equals("/api/auth/session")) return RequestBudget.Group.SESSION;
         if (path.startsWith("/api/auth/")) return RequestBudget.Group.OAUTH;
@@ -85,7 +88,9 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
             reject(response, group, "invalid_target", 400, "Invalid API request path.");
             return;
         }
-        if (request.getContentLengthLong() > MAX_BODY_BYTES) {
+        boolean webhook = WEBHOOK_PATH.equals(path) && WEBHOOK_PATH.equals(raw) && "POST".equals(request.getMethod());
+        int bodyLimit = webhook ? MAX_WEBHOOK_BYTES : MAX_BODY_BYTES;
+        if (request.getContentLengthLong() > bodyLimit) {
             reject(response, group, "body_size", 413, "Request body is too large.");
             return;
         }
@@ -101,12 +106,12 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
             reject(response, group, "invalid_body", 415, "Encoded request bodies are not supported.");
             return;
         }
-        byte[] bytes = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
-        if (bytes.length > MAX_BODY_BYTES) {
+        byte[] bytes = request.getInputStream().readNBytes(bodyLimit + 1);
+        if (bytes.length > bodyLimit) {
             reject(response, group, "body_size", 413, "Request body is too large.");
             return;
         }
-        if (bytes.length > 0 && (!"PUT".equals(request.getMethod()) || !path.startsWith("/api/saved-profiles/"))) {
+        if (!webhook && bytes.length > 0 && (!"PUT".equals(request.getMethod()) || !path.startsWith("/api/saved-profiles/"))) {
             reject(response, group, "invalid_body", 400, "This API does not accept a request body.");
             return;
         }

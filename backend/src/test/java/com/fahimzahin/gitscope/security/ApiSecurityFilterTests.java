@@ -79,4 +79,27 @@ class ApiSecurityFilterTests {
         }
         registry.close();
     }
+    @Test
+    void admitsRawWebhookBytesOnlyOnExactPostRouteAndEnforcesSeparateCap() throws Exception {
+        var filter = new ApiSecurityFilter(new SimpleMeterRegistry(), false);
+        byte[] body = new byte[ApiSecurityFilter.MAX_BODY_BYTES + 1];
+        var request = new MockHttpServletRequest("POST", ApiSecurityFilter.WEBHOOK_PATH);
+        request.setContent(body);
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> assertArrayEquals(body, req.getInputStream().readAllBytes()));
+        assertEquals(200, response.getStatus());
+        var tooLarge = new MockHttpServletRequest("POST", ApiSecurityFilter.WEBHOOK_PATH) {
+            @Override public long getContentLengthLong() { return -1; }
+        };
+        tooLarge.setContent(new byte[ApiSecurityFilter.MAX_WEBHOOK_BYTES + 1]);
+        tooLarge.addHeader("Transfer-Encoding", "chunked");
+        var rejected = new MockHttpServletResponse();
+        filter.doFilter(tooLarge, rejected, (req, res) -> fail("Oversize webhook reached handler"));
+        assertEquals(413, rejected.getStatus());
+        var other = new MockHttpServletRequest("POST", "/api/webhooks/github/other");
+        other.setContent(body);
+        var otherResponse = new MockHttpServletResponse();
+        filter.doFilter(other, otherResponse, (req, res) -> fail("Body limit bypass"));
+        assertEquals(413, otherResponse.getStatus());
+    }
 }
