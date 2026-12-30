@@ -116,6 +116,8 @@ jobs:
           path: frontend/coverage-report.txt
           if-no-files-found: warn
           retention-days: 7
+      - name: Test public deployment verification
+        run: node --test ../deploy/public-smoke.test.mjs
       - name: Build production frontend
         run: npm run build
       - name: Install Chromium for browser tests
