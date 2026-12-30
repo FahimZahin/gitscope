@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Activity,
@@ -66,6 +67,7 @@ export default function DashboardLayout({
   onSearch,
   auth,
 }: DashboardLayoutProps) {
+  const { t, language } = useLocale()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [username, setUsername] = useState('')
@@ -96,7 +98,7 @@ export default function DashboardLayout({
     >
       {mobileOpen && (
         <button
-          aria-label="Close navigation"
+          aria-label={t("Close navigation")}
           className="fixed inset-0 z-30 bg-black/50 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
@@ -129,7 +131,7 @@ export default function DashboardLayout({
           <button
             onClick={() => setMobileOpen(false)}
             className="ml-auto lg:hidden"
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
           >
             <X size={21} />
           </button>
@@ -138,7 +140,7 @@ export default function DashboardLayout({
         <div className="mx-5 border-t border-border" />
 
         <nav
-          aria-label="Dashboard navigation"
+          aria-label={t("Dashboard navigation")}
           className="flex-1 space-y-1 overflow-y-auto p-3 pt-6"
         >
           {navigation.map((item) => {
@@ -148,8 +150,8 @@ export default function DashboardLayout({
             return (
               <button
                 key={item.name}
-                title={item.name}
-                aria-label={item.name}
+                title={t(item.name)}
+                aria-label={t(item.name)}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => {
                   onNavigate(item.name)
@@ -166,7 +168,7 @@ export default function DashboardLayout({
               >
                 <Icon size={19} />
                 <span className={collapsed ? 'lg:hidden' : ''}>
-                  {item.name}
+                  {t(item.name)}
                 </span>
               </button>
             )
@@ -176,20 +178,20 @@ export default function DashboardLayout({
         <div className="border-t border-border p-3">
           <button
             onClick={() => { onNavigate('Settings'); setMobileOpen(false) }}
-            aria-label="Account settings"
+            aria-label={t("Account settings")}
             className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-surface-hover"
           >
             {auth.session?.avatarUrl ? (
               <img src={auth.session.avatarUrl} alt="" className="size-10 shrink-0 rounded-full" referrerPolicy="no-referrer" />
             ) : <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><UserRound size={20} /></div>}
             <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
-              <div className="truncate text-sm font-semibold">{auth.session?.username ?? 'GitHub account'}</div>
-              <div className="text-xs text-muted">{auth.session?.authenticated ? 'Signed in' : auth.session?.mode === 'local' ? 'Local CLI mode' : 'Account settings'}</div>
+              <div className="truncate text-sm font-semibold">{auth.session?.username ?? t('GitHub account')}</div>
+              <div className="text-xs text-muted">{auth.session?.authenticated ? t('Signed in') : auth.session?.mode === 'local' ? t('Local CLI mode') : t('Account settings')}</div>
             </div>
           </button>
 
           <button
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
             onClick={() => setCollapsed(!collapsed)}
             className="mt-2 hidden w-full items-center justify-center gap-2 rounded-lg p-2 text-sm text-muted hover:bg-surface-hover lg:flex"
           >
@@ -198,7 +200,7 @@ export default function DashboardLayout({
             ) : (
               <>
                 <ChevronLeft size={18} />
-                Collapse sidebar
+                {t("Collapse sidebar")}
               </>
             )}
           </button>
@@ -214,7 +216,7 @@ export default function DashboardLayout({
         <header className="sticky top-0 z-20 flex min-h-20 items-center gap-4 border-b border-border bg-surface px-4 sm:px-8">
           <button
             className="lg:hidden"
-            aria-label="Open menu"
+            aria-label={t("Open menu")}
             aria-controls="dashboard-sidebar"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
@@ -237,14 +239,14 @@ export default function DashboardLayout({
                 setUsername(event.target.value)
                 setError('')
               }}
-              aria-label="GitHub username"
-              placeholder="Search GitHub username..."
+              aria-label={t("GitHub username")}
+              placeholder={t("Search GitHub username...")}
               className="h-11 w-full rounded-xl border border-border bg-background pr-12 pl-10 text-sm text-content placeholder:text-muted"
             />
 
             <button
               type="submit"
-              aria-label="Search developer"
+              aria-label={t("Search developer")}
               className="absolute top-1.5 right-1.5 rounded-lg bg-primary-soft p-2 text-primary"
             >
               <Search size={16} />
@@ -255,7 +257,7 @@ export default function DashboardLayout({
                 role="alert"
                 className="absolute top-12 rounded-lg border border-border bg-surface p-3 text-xs text-red-500 shadow-lg"
               >
-                {error}
+                {error && t('Enter a valid GitHub username.')}
               </p>
             )}
           </form>
@@ -264,11 +266,11 @@ export default function DashboardLayout({
             {themeControl}
 
             {auth.session?.configured && !auth.session.authenticated ? (
-              <a href="/api/auth/github/login" aria-label="Sign in with GitHub" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white">
-                <LogIn size={18} /><span className="hidden sm:inline">Sign in</span>
+              <a href="/api/auth/github/login" aria-label={t("Sign in with GitHub")} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white">
+                <LogIn size={18} /><span className="hidden sm:inline">{t("Sign in")}</span>
               </a>
             ) : (
-              <button onClick={() => onNavigate('Settings')} aria-label="Account settings" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <button onClick={() => onNavigate('Settings')} aria-label={t("Account settings")} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
                 {auth.session?.avatarUrl ? <img className="size-10 rounded-full" src={auth.session.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <UserRound size={20} />}
               </button>
             )}
@@ -278,18 +280,20 @@ export default function DashboardLayout({
         <main className="mx-auto max-w-[1600px] p-4 sm:p-8">
           <div className="mb-7">
             <p className="mb-2 text-xs font-semibold tracking-widest text-primary uppercase">
-              Developer analytics
+              {t("Developer analytics")}
             </p>
 
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {active}
+              {t(active)}
             </h1>
 
             <p className="mt-2 text-sm text-muted">
-              {active === 'Leaderboard' ? 'Rank a selected group of developers by a chosen GitHub metric.' : active === 'Portfolio' ? 'Build a downloadable developer portfolio from public GitHub data.' : active === 'Repository monitor' ? 'Track changes in public repositories and review saved alerts.' : active === 'Recommendations' ? 'Review practical portfolio maintenance suggestions and optional AI advice.' : active === 'Organizations' ? 'Explore public organizations, repository portfolios and visible members.' : active === 'Repository health' ? 'Review repository freshness, open work and maintenance signals.' : active === 'Developer insights' ? 'Explore contribution consistency, weekday patterns and monthly activity.' : active === 'Analytics history' ? 'Track the changes in saved developer metrics over time.' : active === 'Settings' ? 'Manage your GitHub connection.' : active === 'Compare' ? 'Explore two GitHub profiles side by side.' : active === 'Saved profiles' ? 'Open and compare bookmarked developers.' : 'Explore your GitHub activity and development progress.'}
+              {active === 'Leaderboard' ? t("Rank a selected group of developers by a chosen GitHub metric.") : active === 'Portfolio' ? t("Build a downloadable developer portfolio from public GitHub data.") : active === 'Repository monitor' ? t("Track changes in public repositories and review saved alerts.") : active === 'Recommendations' ? t("Review practical portfolio maintenance suggestions and optional AI advice.") : active === 'Organizations' ? t("Explore public organizations, repository portfolios and visible members.") : active === 'Repository health' ? t("Review repository freshness, open work and maintenance signals.") : active === 'Developer insights' ? t("Explore contribution consistency, weekday patterns and monthly activity.") : active === 'Analytics history' ? t("Track the changes in saved developer metrics over time.") : active === 'Settings' ? t("Manage your GitHub connection.") : active === 'Compare' ? t("Explore two GitHub profiles side by side.") : active === 'Saved profiles' ? t("Open and compare bookmarked developers.") : t("Explore your GitHub activity and development progress.")}
             </p>
           </div>
 
+          {language === 'bn' && !(['Overview', 'Repositories', 'Languages', 'Saved profiles', 'Settings'] as DashboardPage[]).includes(active) &&
+            <p className="mb-4 text-xs text-muted">{t('Detailed analytics on this page are currently in English.')}</p>}
           {children}
         </main>
       </div>

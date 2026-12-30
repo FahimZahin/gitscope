@@ -1,3 +1,4 @@
+import { useLocale } from './i18n/useLocale'
 import { lazy, useState } from 'react'
 import { History, Radio, Trash2 } from 'lucide-react'
 
@@ -27,6 +28,7 @@ const DeveloperPortfolio = lazy(() => import('./components/dashboard/DeveloperPo
 const AccountSettings = lazy(() => import('./components/dashboard/AccountSettings'))
 
 function App() {
+  const { t } = useLocale()
   const [active, setActive] = useState<DashboardPage>('Overview')
   const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
   const auth = useAuthSession()
@@ -67,7 +69,7 @@ function App() {
       onSearch={searchDeveloper}
       auth={auth}
     >
-      {!pwa.online && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">You are offline. Live analytics and account actions need a connection.</p>}
+      {!pwa.online && <p role="status" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">{t("You are offline. Live analytics and account actions need a connection.")}</p>}
       {savedProfiles.warning && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-amber-600 dark:text-amber-400">{savedProfiles.warning}</p>}
 
       {auth.error && <p role="alert" className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-red-500">{auth.error}</p>}
@@ -93,7 +95,7 @@ function App() {
             <div className="mb-6 flex flex-wrap items-center gap-2">
               <span className="mr-2 flex items-center gap-2 text-xs font-medium text-muted">
                 <History size={15} />
-                Recent searches
+                {t("Recent searches")}
               </span>
 
               {history.map((item) => (
@@ -114,8 +116,8 @@ function App() {
               <button
                 type="button"
                 onClick={clearHistory}
-                aria-label="Clear recent searches"
-                title="Clear recent searches"
+                aria-label={t("Clear recent searches")}
+                title={t("Clear recent searches")}
                 className="rounded-lg p-2 text-muted hover:bg-red-500/10 hover:text-red-500"
               >
                 <Trash2 size={15} />
@@ -143,7 +145,7 @@ function App() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs font-medium text-positive">
                   <Radio size={15} />
-                  Live GitHub profile
+                  {t("Live GitHub profile")}
                 </div>
 
                 <button
@@ -151,7 +153,7 @@ function App() {
                   onClick={retry}
                   className="text-xs font-medium text-primary hover:underline"
                 >
-                  Reload profile
+                  {t("Reload profile")}
                 </button>
               </div>
 
@@ -185,7 +187,7 @@ function App() {
       )}
 
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted">
-        <span>GitScope Developer Analytics</span>
+        <span>{t("GitScope Developer Analytics")}</span>
 
         <a
           href="https://github.com/FahimZahin/gitscope"
@@ -193,7 +195,7 @@ function App() {
           rel="noreferrer"
           className="hover:text-primary"
         >
-          View source on GitHub
+          {t("View source on GitHub")}
         </a>
       </footer>
     </DashboardLayout>
