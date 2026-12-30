@@ -912,3 +912,46 @@ proof of proficiency. The loaded repository list may be capped at 300.
 The editor is client-side: it does not write a GitHub repository, publish a
 website, persist edits after leaving the page, or require a new API, database
 migration or dependency. Only the existing public-profile API data is used.
+
+## Advanced testing and quality assurance (Phase 24)
+
+The existing Node unit suite has a coverage gate for the modules loaded by
+those tests: at least 95% lines, 85% branches and 90% functions. This is not
+whole-application coverage; React UI paths are exercised separately.
+
+With Node 24, from frontend:
+
+```powershell
+npm.cmd ci --include=dev --bin-links=true
+npm.cmd run lint
+npm.cmd run lint:e2e
+npm.cmd run test:coverage
+npm.cmd run build
+npx.cmd playwright install chromium --only-shell
+npm.cmd run test:e2e
+```
+
+The Playwright suite hosts the built frontend on loopback port 4173, separately
+from Docker on port 5174. Explicit fixtures stub all API requests, reject
+unexpected writes and external traffic, and test profile search, missing
+profiles, rate-limit cooldowns, bookmark persistence, portfolio downloads,
+keyboard controls, and mobile navigation. The axe scan checks selected
+semantic accessibility rules (labels, names, ARIA, alt text, landmarks);
+it is not a comprehensive WCAG compliance audit. Browser diagnostics remain
+under frontend/playwright-report and frontend/test-results. Open the HTML
+report with `npx playwright show-report`. The test fixtures do not call
+GitHub or require a real OAuth session. By default Playwright installs and
+uses its own supported Chromium; a local executable can optionally be supplied
+using GITSCOPE_TEST_CHROMIUM_PATH for restricted test environments.
+
+With the local Compose stack running, execute from the project root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-ApiContracts.ps1
+```
+
+This checks real anonymous protected endpoints and invalid username errors
+through Nginx, requiring the expected HTTP status, JSON error structure and
+no-store headers. It does not mutate account data or contact GitHub. CI also
+enforces that all three PostgreSQL integration suites execute rather than skip,
+and uploads unit coverage, browser diagnostics, and existing backend reports.
