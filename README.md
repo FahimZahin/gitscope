@@ -1192,3 +1192,44 @@ For local Docker static-resource verification, run
 For manual verification, open the Docker frontend online, visit Settings,
 then use the browser's developer tools to toggle offline mode and reload.
 A real installation prompt and installed-app behavior depend on the browser.
+
+## Phase 30 — Internationalization (English and Bangla)
+
+Open **Settings > Interface language** to switch between English and বাংলা.
+The choice is applied immediately without refreshing, and is saved in browser
+local storage under `gitscope-language`. Invalid or unavailable stored values
+fall back to English. Blocked storage does not prevent switching during the
+current session. The page language and title follow the selection.
+
+The first translation pass covers dashboard navigation and headings, search
+validation, profile information and summary cards, the contribution calendar,
+repository browsing and filters, language charts and timeline labels, saved
+profiles, theme controls, account/PWA settings, loading states, and common
+report-export controls. Displayed counts and supported dates use `en-US` or
+`bn-BD` formatting. UTC calendar dates retain UTC semantics. Bengali glyphs
+are rendered using the locally bundled Noto Sans Bengali Variable font
+(OFL license in `frontend/public/licenses/noto-sans-bengali.txt`).
+
+This is an incremental localization, not a full translation of every feature.
+Advanced analytics panels, backend error messages, GitHub content, generated
+report/portfolio contents, the web app manifest and the static offline recovery
+page may remain in English. GitHub handles, repository names, source data,
+API routes, filter values, and export schemas are unchanged. No user content is
+sent to any translation service and no database changes are needed.
+
+### Maintain the translations
+
+- `frontend/src/i18n/messages.ts` is a typed English-source/Bangla dictionary.
+  Add a message key and its translation together, preserving named placeholders.
+- `useLocale()` exposes `t`, `number`, `date` and the selected language.
+  Translate presentation strings, not internal enum keys or API data.
+- Use named placeholders for interpolated values. React renders substituted
+  values as text. Keep report formatting separate from visible UI formatting.
+- Unit tests validate dictionary placeholders, storage fallback and locale
+  formatting. Browser tests exercise language switching, persistence,
+  localized search and filters, and mobile navigation.
+
+To verify locally, run `npm.cmd ci --include=dev`, `npm.cmd run lint`,
+`npm.cmd run test:coverage`, `npm.cmd run build`, and the Playwright browser
+tests from the frontend directory. A frontend image rebuild is sufficient
+for the Docker Compose installation.
