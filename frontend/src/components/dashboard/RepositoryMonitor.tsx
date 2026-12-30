@@ -20,6 +20,7 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [autoRefresh, setAutoRefresh] = useState(false)
   const lifetime = useRef<AbortController | null>(null)
   const pending = useRef(false)
   useEffect(() => {
@@ -31,6 +32,27 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
       .finally(() => { if (!controller.signal.aborted) { pending.current = false; setBusy(false) } })
     return () => controller.abort()
   }, [csrf])
+
+  useEffect(() => {
+    if (!autoRefresh) return
+    const timer = window.setInterval(async () => {
+      const controller = lifetime.current
+      if (document.visibilityState !== 'visible' || !controller || controller.signal.aborted || pending.current) return
+      pending.current = true; setBusy(true)
+      try {
+        const next = await requestMonitor(csrf, { kind: 'list' }, controller.signal)
+        if (!controller.signal.aborted) setView(next)
+      } catch (reason) {
+        if (!controller.signal.aborted) {
+          setAutoRefresh(false)
+          setError(reason instanceof Error ? reason.message : 'Inbox refresh failed. Automatic refresh paused.')
+        }
+      } finally {
+        if (!controller.signal.aborted) { pending.current = false; setBusy(false) }
+      }
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [csrf, autoRefresh])
 
   async function run(action: MonitorAction) {
     const controller = lifetime.current
@@ -114,9 +136,9 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
     </section>
     <section className="panel space-y-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Bell size={20} className="text-primary"/><h2 className="font-semibold">Alert inbox</h2></div><ReportExport disabled={!visible.length} privateData create={() => monitorAlertsReport(visible)} /></div>
-      <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} /> Unread only</label><button type="button" disabled={busy || unread === 0} onClick={() => void run({ kind:'readAll' })} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Mark all read</button></div>
-      {!visible.length ? <p className="text-sm text-muted">No matching alerts. The first observation establishes a baseline.</p> : <div className="max-h-[500px] space-y-2 overflow-y-auto">{visible.map(alert => <article key={alert.id} className={'rounded-xl border p-3 ' + (alert.read ? 'border-border' : 'border-primary/40 bg-primary-soft')}><div className="flex flex-wrap items-start justify-between gap-2"><p className="break-all text-sm font-semibold">{alert.username}/{alert.repositoryName}</p><span className="text-xs text-muted">{date(alert.observedAt)}</span></div><p className="mt-1 break-words text-sm">{alert.message}</p>{!alert.read && <button type="button" disabled={busy} onClick={() => void run({ kind:'read', id:alert.id })} className="mt-2 text-xs font-semibold text-primary disabled:opacity-50">Mark read</button>}</article>)}</div>}
-      <p className="text-xs text-muted">Alerts describe observed changes, not real-time events. Open items combine issues and PRs. {view?.emailAvailable ? 'New automatic alerts may also be sent to the configured email address. Manual checks do not send email.' : 'Email notifications are disabled.'}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoRefresh} onChange={event => setAutoRefresh(event.target.checked)} /> Refresh inbox every 30 seconds</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} /> Unread only</label><button type="button" disabled={busy || unread === 0} onClick={() => void run({ kind:'readAll' })} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Mark all read</button></div>
+      {!visible.length ? <p className="text-sm text-muted">No matching alerts. Check a repository or refresh the inbox for received webhook events.</p> : <div className="max-h-[500px] space-y-2 overflow-y-auto">{visible.map(alert => <article key={alert.id} className={'rounded-xl border p-3 ' + (alert.read ? 'border-border' : 'border-primary/40 bg-primary-soft')}><div className="flex flex-wrap items-start justify-between gap-2"><p className="break-all text-sm font-semibold">{alert.username}/{alert.repositoryName}</p><span className="text-xs text-muted">{date(alert.observedAt)}</span></div><p className="mt-1 break-words text-sm">{alert.message}</p>{!alert.read && <button type="button" disabled={busy} onClick={() => void run({ kind:'read', id:alert.id })} className="mt-2 text-xs font-semibold text-primary disabled:opacity-50">Mark read</button>}</article>)}</div>}
+      <p className="text-xs text-muted">Webhook events, when configured, appear after you refresh the inbox. Automatic refresh only runs while this page is visible and pauses on errors. Webhook alerts do not change the last checked metrics. Open items combine issues and PRs. {view?.emailAvailable ? 'New automatic alerts may also be sent to the configured email address. Manual checks do not send email.' : 'Email notifications are disabled.'}</p>
     </section>
   </div>
 }
