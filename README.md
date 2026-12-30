@@ -955,3 +955,28 @@ through Nginx, requiring the expected HTTP status, JSON error structure and
 no-store headers. It does not mutate account data or contact GitHub. CI also
 enforces that all three PostgreSQL integration suites execute rather than skip,
 and uploads unit coverage, browser diagnostics, and existing backend reports.
+
+## Public cloud deployment and custom domain (Phase 25)
+
+The optional root render.yaml provisions a single free Render Docker web
+service using the Phase 13 production image. It requests external PostgreSQL
+and OAuth configuration in the dashboard, disables commit-triggered
+deployments, and leaves the local Compose setup unchanged. No cloud database,
+domain, account or paid subscription is created by this repository alone.
+
+Follow [the public deployment runbook](docs/cloud-deployment.md) to configure
+an external TLS-verified PostgreSQL database, production OAuth application,
+public HTTPS origin and optional custom domain, then manually deploy a verified
+commit. Verify the actual plan and costs before creating services.
+
+From the repository root:
+
+```powershell
+node --test deploy/public-smoke.test.mjs
+$Origin = Read-Host "Enter the actual HTTPS deployment origin"
+node deploy/check-public.mjs $Origin
+```
+
+The first command tests the verifier using fixtures without external network
+requests. The second checks a real deployment without completing GitHub login.
+Perform manual OAuth/persistence verification before announcing a public release.
