@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import {
   BookOpen,
   Users,
@@ -13,42 +14,43 @@ interface StatsGridProps {
 }
 
 export default function StatsGrid({ profile }: StatsGridProps) {
+  const { t, number } = useLocale()
   const reduceMotion = useReducedMotion()
 
   const statistics = [
     {
-      label: 'Public repositories',
+      label: t("Public repositories"),
       value: profile.publicRepos,
       icon: BookOpen,
-      description: 'Public GitHub projects',
+      description: t("Public GitHub projects"),
       style: 'bg-indigo-500/10 text-indigo-500',
     },
     {
-      label: 'Followers',
+      label: t("Followers"),
       value: profile.followers,
       icon: Users,
-      description: 'Developer audience',
+      description: t("Developer audience"),
       style: 'bg-emerald-500/10 text-emerald-500',
     },
     {
-      label: 'Following',
+      label: t("Following"),
       value: profile.following,
       icon: UserPlus,
-      description: 'Accounts followed',
+      description: t("Accounts followed"),
       style: 'bg-violet-500/10 text-violet-500',
     },
     {
-      label: 'Public gists',
+      label: t("Public gists"),
       value: profile.publicGists,
       icon: FileCode2,
-      description: 'Public code snippets',
+      description: t("Public code snippets"),
       style: 'bg-amber-500/10 text-amber-500',
     },
   ]
 
   return (
     <section
-      aria-label="Live developer statistics"
+      aria-label={t("Live developer statistics")}
       className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {statistics.map((item, index) => {
@@ -56,7 +58,7 @@ export default function StatsGrid({ profile }: StatsGridProps) {
 
         return (
           <motion.article
-            key={`${profile.username}-${item.label}`}
+            key={`${profile.username}-${index}`}
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: index * 0.06 }}
@@ -73,7 +75,7 @@ export default function StatsGrid({ profile }: StatsGridProps) {
             </div>
 
             <div className="mt-4 text-3xl font-bold tracking-tight">
-              {item.value.toLocaleString('en-US')}
+              {number(item.value)}
             </div>
 
             <div className="mt-3 text-xs text-muted">

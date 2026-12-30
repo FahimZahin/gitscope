@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import {
   Pie,
   PieChart,
@@ -10,6 +11,7 @@ import type { DeveloperRepository } from '../../types/github'
 import { summarizeLanguages } from '../../utils/repositoryAnalytics'
 
 export default function LanguageChart({ repositories }: { repositories: DeveloperRepository[] }) {
+  const { t, number } = useLocale()
   const reduceMotion = useReducedMotion()
 
   const languages = summarizeLanguages(repositories)
@@ -22,15 +24,15 @@ export default function LanguageChart({ repositories }: { repositories: Develope
   return (
     <section className="panel min-w-0 p-5 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight">
-        Top languages
+        {t("Top languages")}
       </h2>
 
       <p className="mt-1 text-sm text-muted">
-        Primary language of loaded repositories (excluding unspecified)
+        {t("Primary language of loaded repositories (excluding unspecified)")}
       </p>
 
       {!top ? (
-        <p className="py-12 text-center text-sm text-muted">No language data available.</p>
+        <p className="py-12 text-center text-sm text-muted">{t("No language data available.")}</p>
       ) : (<>
       <div className="relative mt-3 h-52">
         <ResponsiveContainer width="100%" height="100%">
@@ -50,7 +52,7 @@ export default function LanguageChart({ repositories }: { repositories: Develope
             />
 
             <Tooltip
-              formatter={(value) => `${value} repositories`}
+              formatter={(value) => t('{count} repositories', { count: typeof value === 'number' ? number(value) : String(value) })}
               contentStyle={{
                 backgroundColor: 'var(--surface)',
                 border: '1px solid var(--border)',
@@ -64,7 +66,7 @@ export default function LanguageChart({ repositories }: { repositories: Develope
         </ResponsiveContainer>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold">{Math.round(top.percentage)}%</span>
+          <span className="text-2xl font-bold">{number(Math.round(top.percentage))}%</span>
           <span className="text-xs text-muted">{top.name}</span>
         </div>
       </div>
@@ -92,7 +94,7 @@ export default function LanguageChart({ repositories }: { repositories: Develope
             </div>
 
             <span className="w-10 text-right text-sm font-semibold">
-              {Math.round(language.percentage)}%
+              {number(Math.round(language.percentage))}%
             </span>
           </div>
         ))}

@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import {
   UserRoundX,
   RefreshCw,
@@ -30,6 +31,7 @@ export default function ProfileError({
   onRetry,
   onHome,
 }: ProfileErrorProps) {
+  const { t } = useLocale()
   const [now, setNow] = useState(Date.now)
   const isGitHubLimit = rateLimitSource === 'github'
   const remaining = status === 429 ? remainingSeconds(retryAt, now) : 0
@@ -41,12 +43,12 @@ export default function ProfileError({
 
   const title =
     status === 404
-      ? 'Developer not found'
+      ? t("Developer not found")
       : status === 429
-        ? isGitHubLimit ? 'GitHub request limit reached' : 'GitScope request limit reached'
+        ? isGitHubLimit ? t("GitHub request limit reached") : t("GitScope request limit reached")
         : status === 400
-          ? 'Invalid username'
-          : 'Unable to load developer'
+          ? t("Invalid username")
+          : t("Unable to load developer")
 
   const Icon =
     status === 404
@@ -72,18 +74,18 @@ export default function ProfileError({
 
       <p className="mt-3 max-w-md text-sm leading-6 text-muted">
         {status === 429 && retryAt !== null
-          ? remaining > 0 ? `${isGitHubLimit ? 'GitHub' : 'GitScope'} is temporarily limiting requests. You can retry when the cooldown ends.`
-            : 'The cooldown has ended. You can try again now.'
+          ? remaining > 0 ? t('{service} is temporarily limiting requests. You can retry when the cooldown ends.', { service: isGitHubLimit ? 'GitHub' : 'GitScope' })
+            : t("The cooldown has ended. You can try again now.")
           : message}
       </p>
       {remaining > 0 && (
-        <p className="mt-3 font-mono text-sm font-semibold text-primary" aria-label="Retry countdown">
-          Retry in {formatCooldown(remaining)}
+        <p className="mt-3 font-mono text-sm font-semibold text-primary" aria-label={t("Retry countdown")}>
+          {t('Retry in {duration}', { duration: formatCooldown(remaining) })}
         </p>
       )}
       {status === 429 && isGitHubLimit && canSignIn && (
         <p className="mt-2 max-w-md text-sm text-muted">
-          Signing in with GitHub uses your authenticated API allowance instead of the shared anonymous allowance.
+          {t("Signing in with GitHub uses your authenticated API allowance instead of the shared anonymous allowance.")}
         </p>
       )}
 
@@ -95,12 +97,12 @@ export default function ProfileError({
           className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw size={16} />
-          Try again
+          {t("Try again")}
         </button>
 
         {status === 429 && isGitHubLimit && canSignIn && (
           <a href="/api/auth/github/login" className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500">
-            <LogIn size={16} /> Sign in with GitHub
+            <LogIn size={16} /> {t("Sign in with GitHub")}
           </a>
         )}
         <button
@@ -109,7 +111,7 @@ export default function ProfileError({
           className="flex items-center gap-2 rounded-xl border border-border px-5 py-3 text-sm font-medium hover:bg-surface-hover"
         >
           <Home size={16} />
-          My profile
+          {t("My profile")}
         </button>
       </div>
     </section>

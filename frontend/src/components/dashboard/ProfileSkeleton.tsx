@@ -1,11 +1,13 @@
+import { useLocale } from '../../i18n/useLocale'
 export default function ProfileSkeleton() {
+  const { t } = useLocale()
   return (
     <div
       role="status"
-      aria-label="Loading developer profile"
+      aria-label={t("Loading developer profile")}
       className="motion-safe:animate-pulse"
     >
-      <span className="sr-only">Loading developer profile...</span>
+      <span className="sr-only">{t("Loading developer profile...")}</span>
 
       <div className="panel mb-6 flex items-center gap-5 p-6">
         <div className="size-20 shrink-0 rounded-2xl bg-surface-hover" />

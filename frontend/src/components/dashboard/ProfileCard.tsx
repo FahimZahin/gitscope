@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import {
   Building2,
   CalendarDays,
@@ -18,20 +19,15 @@ interface ProfileCardProps {
 }
 
 export default function ProfileCard({ profile, saved, onToggleSave, bookmarksDisabled }: ProfileCardProps) {
-  const joined = new Date(profile.createdAt).toLocaleDateString(
-    'en-US',
-    {
-      month: 'long',
-      year: 'numeric',
-    },
-  )
+  const { t, date } = useLocale()
+  const joined = date(profile.createdAt, { month: 'long', year: 'numeric' })
 
   return (
     <section className="panel mb-6 overflow-hidden">
       <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
         <img
           src={profile.avatarUrl}
-          alt={`${profile.username} GitHub avatar`}
+          alt={t('{username} GitHub avatar', { username: profile.username })}
           width={84}
           height={84}
           className="size-20 shrink-0 rounded-2xl border border-border object-cover shadow-sm"
@@ -71,7 +67,7 @@ export default function ProfileCard({ profile, saved, onToggleSave, bookmarksDis
 
             <span className="flex items-center gap-1.5">
               <CalendarDays size={14} />
-              Joined {joined}
+              {t('Joined {date}', { date: joined })}
             </span>
           </div>
         </div>
@@ -85,7 +81,7 @@ export default function ProfileCard({ profile, saved, onToggleSave, bookmarksDis
             rel="noreferrer"
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-500"
           >
-            View GitHub
+            {t("View GitHub")}
             <ExternalLink size={15} />
           </a>
         </div>

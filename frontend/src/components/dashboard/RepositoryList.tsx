@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/useLocale'
 import { useState } from 'react'
 import {
   BookOpen,
@@ -21,6 +22,7 @@ interface RepositoryListProps {
 const PAGE_SIZE = 10
 
 export default function RepositoryList({ username, repositories }: RepositoryListProps) {
+  const { t, number, date } = useLocale()
   const [filters, setFilters] = useState<RepositoryFilters>(defaultRepositoryFilters)
   const [page, setPage] = useState(1)
   const languages = [...new Set(repositories.flatMap((repository) =>
@@ -47,11 +49,11 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
       <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 xl:flex-row xl:items-center">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">
-            Repository overview
+            {t("Repository overview")}
           </h2>
 
           <p className="mt-1 text-sm text-muted">
-            {filtered.length} of {repositories.length} loaded public repositories
+            {t('{filtered} of {total} loaded public repositories', { filtered: number(filtered.length), total: number(repositories.length) })}
           </p>
         </div>
 
@@ -65,8 +67,8 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
             <input
               value={filters.query}
               onChange={(event) => updateFilter('query', event.target.value)}
-              placeholder="Find a repository..."
-              aria-label="Filter repositories"
+              placeholder={t("Find a repository...")}
+              aria-label={t("Filter repositories")}
               className="h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm placeholder:text-muted sm:w-56"
             />
           </div>
@@ -74,41 +76,41 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
           <select
             value={filters.sort}
             onChange={(event) => updateFilter('sort', event.target.value as RepositorySort)}
-            aria-label="Sort repositories"
+            aria-label={t("Sort repositories")}
             className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-content"
           >
-            <option value="stars">Most stars</option>
-            <option value="forks">Most forks</option>
-            <option value="updated">Recently updated</option>
-            <option value="created">Recently created</option>
-            <option value="name">Name A-Z</option>
+            <option value="stars">{t("Most stars")}</option>
+            <option value="forks">{t("Most forks")}</option>
+            <option value="updated">{t("Recently updated")}</option>
+            <option value="created">{t("Recently created")}</option>
+            <option value="name">{t("Name A-Z")}</option>
           </select>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-5 py-4 sm:px-6">
-        <select aria-label="Filter by language" value={filters.language}
+        <select aria-label={t("Filter by language")} value={filters.language}
           onChange={(event) => updateFilter('language', event.target.value)}
           className="min-w-0 max-w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">
-          <option value="">All languages</option>
+          <option value="">{t("All languages")}</option>
           {languages.map((language) => <option key={language} value={language}>{language}</option>)}
         </select>
-        <select aria-label="Filter repository origin" value={filters.kind}
+        <select aria-label={t("Filter repository origin")} value={filters.kind}
           onChange={(event) => updateFilter('kind', event.target.value as RepositoryKind)}
           className="rounded-xl border border-border bg-background px-3 py-2 text-sm">
-          <option value="all">All origins</option>
-          <option value="original">Original</option>
-          <option value="forked">Forked</option>
+          <option value="all">{t("All origins")}</option>
+          <option value="original">{t("Original")}</option>
+          <option value="forked">{t("Forked")}</option>
         </select>
-        <select aria-label="Filter archive status" value={filters.status}
+        <select aria-label={t("Filter archive status")} value={filters.status}
           onChange={(event) => updateFilter('status', event.target.value as RepositoryStatus)}
           className="rounded-xl border border-border bg-background px-3 py-2 text-sm">
-          <option value="all">All statuses</option>
-          <option value="active">Non-archived</option>
-          <option value="archived">Archived</option>
+          <option value="all">{t("All statuses")}</option>
+          <option value="active">{t("Non-archived")}</option>
+          <option value="archived">{t("Archived")}</option>
         </select>
         <button type="button" onClick={resetFilters} className="text-xs font-semibold text-primary hover:underline">
-          Reset filters
+          {t("Reset filters")}
         </button>
       </div>
 
@@ -134,13 +136,13 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
                 </h3>
 
                 <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted">
-                  {repository.fork ? 'Fork' : 'Original'}
+                  {repository.fork ? t("Fork") : t("Original")}
                 </span>
-                {repository.archived && <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400">Archived</span>}
+                {repository.archived && <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400">{t("Archived")}</span>}
               </div>
 
               <p className="mt-2 text-sm leading-5 text-muted">
-                {repository.description || 'No description provided.'}
+                {repository.description || t("No description provided.")}
               </p>
             </div>
 
@@ -150,22 +152,22 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
                   className="size-2.5 rounded-full"
                   style={{ backgroundColor: languageColor(repository.language) }}
                 />
-                {repository.language ?? 'Not specified'}
+                {repository.language ?? t("Not specified")}
               </span>
 
               <span className="flex items-center gap-1.5 lg:w-14">
                 <Star size={15} />
-                {repository.stars}
+                {number(repository.stars)}
               </span>
 
               <span className="flex items-center gap-1.5 lg:w-14">
                 <GitFork size={15} />
-                {repository.forks}
+                {number(repository.forks)}
               </span>
 
               <span className="flex items-center gap-1.5 lg:w-28">
                 <Clock3 size={14} />
-                {new Date(repository.updatedAt).toLocaleDateString('en-US')}
+                {date(repository.updatedAt)}
               </span>
             </div>
           </article>
@@ -175,14 +177,14 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
           <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
             <Search size={28} className="text-muted" />
 
-            <p className="font-medium">{repositories.length ? 'No matching repositories' : 'No public repositories'}</p>
+            <p className="font-medium">{repositories.length ? t("No matching repositories") : t("No public repositories")}</p>
 
             <button
               type="button"
               onClick={resetFilters}
               className="text-sm font-medium text-primary hover:underline"
             >
-              Clear filters
+              {t("Clear filters")}
             </button>
           </div>
         )}
@@ -193,13 +195,13 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
           <button type="button" disabled={currentPage === 1}
             onClick={() => setPage(currentPage - 1)}
             className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">
-            Previous
+            {t("Previous")}
           </button>
-          <span className="text-muted">Page {currentPage} of {totalPages}</span>
+          <span className="text-muted">{t('Page {page} of {total}', { page: number(currentPage), total: number(totalPages) })}</span>
           <button type="button" disabled={currentPage === totalPages}
             onClick={() => setPage(currentPage + 1)}
             className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">
-            Next
+            {t("Next")}
           </button>
         </div>
       )}
