@@ -61,7 +61,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          for name in ("AccountStoreTests", "AnalyticsHistoryStoreTests", "RepositoryMonitorStoreTests"):
+          for name in ("AccountStoreTests", "AnalyticsHistoryStoreTests", "RepositoryMonitorStoreTests", "WebhookStoreTests"):
               path = Path("target/surefire-reports") / f"TEST-com.fahimzahin.gitscope.persistence.{name}.xml"
               suite = ET.parse(path).getroot()
               if int(suite.attrib["tests"]) < 1 or int(suite.attrib.get("skipped", "0")) != 0:
