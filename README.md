@@ -980,3 +980,75 @@ node deploy/check-public.mjs $Origin
 The first command tests the verifier using fixtures without external network
 requests. The second checks a real deployment without completing GitHub login.
 Perform manual OAuth/persistence verification before announcing a public release.
+
+## Automatic repository monitoring and email (Phase 26)
+
+Repository monitoring is manual by default. Existing watches are migrated
+in place with automatic checks disabled; the database initializer adds
+two columns idempotently and does not replace or delete any data.
+
+An operator can enable the scheduler for **one numeric GitHub account ID**
+by setting GITSCOPE_MONITOR_OWNER_ID to that authenticated account's ID.
+The owner can opt each watch into automatic checks using the Repository
+monitor page. Other accounts retain manual checks only. Use
+`gh api user --jq .id` to retrieve your own signed-in account ID, and verify
+that GitScope is signed in as the same account. Set the owner ID to 0 to
+stop all automatic checks. Existing per-watch settings are retained until
+turned off or the watch is removed.
+
+A single running backend checks for one eligible watch every 15 minutes
+(starting 15 minutes after startup). Each watch is eligible at least six
+hours after its latest successful observation and previous automatic
+attempt; with backlog, rate limits, downtime or a slow upstream it can take
+longer. A database claim is committed before contacting GitHub, applies a
+shared 15-minute cooldown across retained watches, and is revalidated under
+the owner transaction lock before saving. Failed or missing observations do
+not change the baseline and cannot imply a repository deletion. Automatic
+checks use only anonymous public GitHub access (no persisted OAuth token or
+local developer token) and the existing bounded cached repository list and
+upstream rate-limit handling.
+
+### Optional email notifications
+
+GitScope can make a best-effort plain-text Resend email request after a new
+automatic alert has been committed. Email is off unless explicitly enabled
+with all required values; manual checks and unchanged observations never
+send mail. The fixed recipient must be an address the operator controls and
+consents to receive alerts at; no user-controlled addresses are accepted.
+Use a verified sending domain and a limited sending-only API key, review
+provider quotas/costs, and keep the key out of source control.
+
+| Runtime environment variable | Purpose |
+| --- | --- |
+| GITSCOPE_MONITOR_OWNER_ID | Numeric authenticated GitHub account ID, defaults to 0/off |
+| GITSCOPE_MONITOR_EMAIL_ENABLED | Explicit true enables mail, defaults to false |
+| GITSCOPE_MONITOR_EMAIL_API_KEY | Resend sending-only key (secret) |
+| GITSCOPE_MONITOR_EMAIL_FROM | Single verified sender email address |
+| GITSCOPE_MONITOR_EMAIL_TO | Single operator-controlled recipient address |
+
+Set these in the backend PowerShell/Compose environment or the hosting
+dashboard and recreate the backend. Do not add secrets to render.yaml.
+A failed email attempt is logged without recipient, credentials or provider
+response details; the committed alert remains in the inbox. There is no
+persistent email retry queue or delivery receipt, and shutdown between
+commit and send can miss an email. The in-app inbox is authoritative.
+Disabling automation stops future claims and prevents in-flight observations
+from saving if the watch is disabled at commit time; an email already
+being sent may finish. Keep a single backend instance. Render's sleeping
+free service cannot check while stopped. Do not use synthetic traffic to
+avoid the hosting provider's sleep policy.
+
+See https://resend.com/docs/api-reference/emails/send-email for the email
+API and https://resend.com/docs/dashboard/api-keys/permissions for key
+permissions.
+
+### Verification
+
+Run the existing backend Maven and frontend test suites. PostgreSQL
+integration tests exercise default opt-out, claim timing, persistence across
+store instances, suppression of duplicate observations, and disabling a
+watch during a scheduled check. Scheduler and email tests use fake metadata
+and a local HTTP server; no real GitHub API calls or external emails are
+made by tests. A real delivery requires separately configured credentials,
+a verified sender and a changed repository observed after an automatic
+check becomes eligible.
