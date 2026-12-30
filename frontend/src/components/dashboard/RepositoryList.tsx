@@ -1,11 +1,13 @@
 import { useLocale } from '../../i18n/useLocale'
 import { useState } from 'react'
+import RepositoryDetail from './RepositoryDetail'
 import {
   BookOpen,
   GitFork,
   Search,
   Star,
   Clock3,
+  ChartNoAxesCombined,
 } from 'lucide-react'
 
 import type { DeveloperRepository } from '../../types/github'
@@ -17,14 +19,17 @@ import {
 interface RepositoryListProps {
   username: string
   repositories: DeveloperRepository[]
+  truncated: boolean
 }
 
 const PAGE_SIZE = 10
 
-export default function RepositoryList({ username, repositories }: RepositoryListProps) {
+export default function RepositoryList({ username, repositories, truncated }: RepositoryListProps) {
   const { t, number, date } = useLocale()
   const [filters, setFilters] = useState<RepositoryFilters>(defaultRepositoryFilters)
   const [page, setPage] = useState(1)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selected = repositories.find(repository => repository.id === selectedId)
   const languages = [...new Set(repositories.flatMap((repository) =>
     repository.language ? [repository.language] : [],
   ))].sort((a, b) => a.localeCompare(b))
@@ -169,6 +174,11 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
                 <Clock3 size={14} />
                 {date(repository.updatedAt)}
               </span>
+              <button type="button" onClick={() => setSelectedId(repository.id)}
+                aria-label={t('Analyze {repository}', { repository: repository.name })}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 font-semibold text-primary hover:bg-primary-soft">
+                <ChartNoAxesCombined size={15} /> {t('Analyze')}
+              </button>
             </div>
           </article>
         ))}
@@ -205,6 +215,7 @@ export default function RepositoryList({ username, repositories }: RepositoryLis
           </button>
         </div>
       )}
+      {selected && <RepositoryDetail key={username + ":" + selected.id} username={username} repository={selected} repositories={repositories} truncated={truncated} onClose={() => setSelectedId(null)} />}
     </section>
   )
 }

@@ -61,7 +61,7 @@ export default function OrganizationAnalytics({ onOpen, onCompare }: { onOpen: (
       {view === 'repositories' && <>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Public repository metrics</h2><ReportExport create={() => repositoryReport(data.login, data.repositoryOverview)} /></div>
         <RepositorySummary username={data.login} repositories={data.repositoryOverview.repositories} />
-        <div className="grid gap-4 xl:grid-cols-3"><LanguageChart repositories={data.repositoryOverview.repositories} /><div className="min-w-0 xl:col-span-2"><RepositoryList username={data.login} repositories={data.repositoryOverview.repositories} /></div></div>
+        <div className="grid gap-4 xl:grid-cols-3"><LanguageChart repositories={data.repositoryOverview.repositories} /><div className="min-w-0 xl:col-span-2"><RepositoryList username={data.login} repositories={data.repositoryOverview.repositories} truncated={data.repositoryOverview.truncated} /></div></div>
       </>}
       {view === 'health' && <RepositoryHealth username={data.login} data={data.repositoryOverview} />}
       {view === 'members' && <OrganizationMembersPanel key={data.login} login={data.login} onOpen={onOpen} onCompare={onCompare} />}

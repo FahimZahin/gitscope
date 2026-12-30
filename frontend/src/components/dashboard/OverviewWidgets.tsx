@@ -39,7 +39,7 @@ export default function OverviewWidgets({ profile, layout, onRestore }: {
     if (!data || error) return null
     if (id === 'repositoryTotals') return <div className="space-y-5"><RepositorySummary username={profile.username} repositories={data.repositories} /></div>
     if (id === 'languages') return <LanguageChart repositories={data.repositories} />
-    return <RepositoryList username={profile.username} repositories={data.repositories} />
+    return <RepositoryList username={profile.username} repositories={data.repositories} truncated={data.truncated} />
   }
 
   return <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-3" data-testid="overview-widgets">

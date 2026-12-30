@@ -46,13 +46,13 @@ export default function RepositoryAnalytics({ username, view }: {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <LanguageChart repositories={data.repositories} />
           <div className="min-w-0 xl:col-span-2">
-            <RepositoryList username={username} repositories={data.repositories} />
+            <RepositoryList username={username} repositories={data.repositories} truncated={data.truncated} />
           </div>
         </div>
       ) : view === 'languages' ? (
         <LanguageChart repositories={data.repositories} />
       ) : (
-        <RepositoryList username={username} repositories={data.repositories} />
+        <RepositoryList username={username} repositories={data.repositories} truncated={data.truncated} />
       )}
     </section>
   )
