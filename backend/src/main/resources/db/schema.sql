@@ -70,3 +70,15 @@ CREATE INDEX IF NOT EXISTS gitscope_repository_alert_recent
 -- Phase 26: existing watches remain manual until their owner opts in.
 ALTER TABLE gitscope_repository_watch ADD COLUMN IF NOT EXISTS automatic BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE gitscope_repository_watch ADD COLUMN IF NOT EXISTS last_scheduled_attempt_at TIMESTAMPTZ;
+
+-- Phase 28: replay history for accepted webhook deliveries, without storing payloads.
+CREATE TABLE IF NOT EXISTS gitscope_webhook_receipt (
+    id BIGSERIAL PRIMARY KEY,
+    owner_id BIGINT NOT NULL REFERENCES gitscope_users(github_id) ON DELETE CASCADE,
+    delivery_id VARCHAR(36) NOT NULL,
+    payload_digest CHAR(64) NOT NULL,
+    UNIQUE (owner_id, delivery_id),
+    UNIQUE (owner_id, payload_digest)
+);
+CREATE INDEX IF NOT EXISTS gitscope_webhook_receipt_recent
+    ON gitscope_webhook_receipt(owner_id, id DESC);

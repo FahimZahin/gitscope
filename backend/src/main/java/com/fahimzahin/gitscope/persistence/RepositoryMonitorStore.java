@@ -143,14 +143,66 @@ public class RepositoryMonitorStore {
                 insert.setLong(1, owner); insert.setLong(2, watchId); insert.setString(3, String.join(" · ", changes));
                 insert.setObject(4, observation.checkedAt().atOffset(ZoneOffset.UTC)); insert.executeUpdate();
             }
-            try (var prune = connection.prepareStatement("""
-                    DELETE FROM gitscope_repository_alert WHERE owner_id=? AND id IN
-                    (SELECT id FROM gitscope_repository_alert WHERE owner_id=? ORDER BY observed_at DESC,id DESC OFFSET ?)
-                    """)) {
-                prune.setLong(1, owner); prune.setLong(2, owner); prune.setInt(3, MAX_ALERTS); prune.executeUpdate();
-            }
+            pruneAlerts(connection, owner);
         }
         return changes.isEmpty() ? null : String.join(" · ", changes);
+    }
+
+    private static void pruneAlerts(Connection connection, long owner) throws SQLException {
+        try (var prune = connection.prepareStatement("""
+                DELETE FROM gitscope_repository_alert WHERE owner_id=? AND id IN
+                (SELECT id FROM gitscope_repository_alert WHERE owner_id=? ORDER BY observed_at DESC,id DESC OFFSET ?)
+                """)) {
+            prune.setLong(1, owner); prune.setLong(2, owner); prune.setInt(3, MAX_ALERTS); prune.executeUpdate();
+        }
+    }
+
+    public enum WebhookOutcome { ACCEPTED, DUPLICATE, UNWATCHED }
+
+    /** Store the receipt and alert atomically, without changing periodic observation baselines. */
+    public WebhookOutcome recordWebhook(long owner, long repositoryId, String delivery, String digest,
+                                        String message, Instant receivedAt) {
+        try {
+            return accounts.withOwnerTransaction(owner, connection -> {
+                long watchId;
+                try (var query = connection.prepareStatement("""
+                        SELECT id FROM gitscope_repository_watch WHERE owner_id=? AND repository_id=?
+                        ORDER BY id LIMIT 1
+                        """)) {
+                    query.setLong(1, owner); query.setLong(2, repositoryId);
+                    try (var rows = query.executeQuery()) {
+                        if (!rows.next()) return WebhookOutcome.UNWATCHED;
+                        watchId = rows.getLong(1);
+                    }
+                }
+                try (var insert = connection.prepareStatement("""
+                        INSERT INTO gitscope_webhook_receipt(owner_id,delivery_id,payload_digest)
+                        VALUES(?,?,?) ON CONFLICT DO NOTHING
+                        """)) {
+                    insert.setLong(1, owner); insert.setString(2, delivery); insert.setString(3, digest);
+                    if (insert.executeUpdate() == 0) return WebhookOutcome.DUPLICATE;
+                }
+                try (var insert = connection.prepareStatement("""
+                        INSERT INTO gitscope_repository_alert(owner_id,watch_id,message,observed_at) VALUES(?,?,?,?)
+                        """)) {
+                    insert.setLong(1, owner); insert.setLong(2, watchId);
+                    insert.setString(3, message); insert.setObject(4, receivedAt.atOffset(ZoneOffset.UTC));
+                    insert.executeUpdate();
+                }
+                pruneAlerts(connection, owner);
+                // Bound replay history independently of the smaller visible alert inbox.
+                try (var prune = connection.prepareStatement("""
+                        DELETE FROM gitscope_webhook_receipt WHERE owner_id=? AND id IN
+                        (SELECT id FROM gitscope_webhook_receipt WHERE owner_id=? ORDER BY id DESC OFFSET 2000)
+                        """)) {
+                    prune.setLong(1, owner); prune.setLong(2, owner); prune.executeUpdate();
+                }
+                return WebhookOutcome.ACCEPTED;
+            });
+        } catch (DatabaseException ex) {
+            if (ex.status() == 401) return WebhookOutcome.UNWATCHED;
+            throw ex;
+        }
     }
 
     public MonitorView setAutomatic(long owner, long watchId, boolean enabled) {
