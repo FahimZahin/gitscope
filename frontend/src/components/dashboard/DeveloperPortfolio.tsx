@@ -67,7 +67,7 @@ function PortfolioEditor({ profile, data }: { profile: DeveloperProfile; data: R
           <h3 className="font-semibold">Customize</h3>
           <label className="block text-sm text-muted">Display title<input maxLength={100} value={options.title} onChange={event=>update('title',event.target.value)} className={inputClass}/></label>
           <label className="block text-sm text-muted">Introduction<textarea maxLength={600} rows={5} value={options.introduction} onChange={event=>update('introduction',event.target.value)} className={inputClass} placeholder="Introduce the developer or describe the portfolio."/><span className="mt-1 block text-xs">{options.introduction.length}/600 characters</span></label>
-          <label className="block text-sm text-muted">Theme<select value={options.theme} onChange={event=>update('theme',event.target.value as PortfolioTheme)} className={inputClass}>{Object.entries(portfolioThemes).map(([key,theme])=><option key={key} value={key}>{theme.label}</option>)}</select></label>
+          <label className="block text-sm text-muted">Theme<select aria-label="Portfolio theme" value={options.theme} onChange={event=>update('theme',event.target.value as PortfolioTheme)} className={inputClass}>{Object.entries(portfolioThemes).map(([key,theme])=><option key={key} value={key}>{theme.label}</option>)}</select></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={options.includeStats} onChange={event=>update('includeStats',event.target.checked)} className="accent-indigo-500"/>Include public profile counts</label>
         </section>
         <section className="panel space-y-3 p-5">

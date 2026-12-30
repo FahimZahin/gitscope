@@ -1,0 +1,60 @@
+import { test as base, expect } from '@playwright/test'
+
+const date = '2026-05-15T00:00:00Z'
+const profile = (username: string) => ({
+  username, name: username === 'FahimZahin' ? 'Fixture Developer' : 'Second Developer',
+  bio: 'Public test profile', location: null, company: null, blog: null,
+  avatarUrl: '/fixture-avatar.png', profileUrl: 'https://github.com/' + username,
+  publicRepos: 2, publicGists: 0, followers: 5, following: 0, createdAt: date, updatedAt: date,
+})
+const repositories = { truncated: false, repositories: [
+  {id: 1, name:'sample-api', description:'Example API', language:'Java', stars:8, forks:1, fork:false, archived:false, createdAt:date, updatedAt:date, pushedAt:date, issuesEnabled:true, openItems:1},
+  {id: 2, name:'sample-ui', description:'Example frontend', language:'TypeScript', stars:2, forks:0, fork:false, archived:false, createdAt:date, updatedAt:date, pushedAt:date, issuesEnabled:true, openItems:0},
+] }
+
+export const test = base.extend<{ mockedApi: { calls: string[] } }>({
+  mockedApi: [async ({ page, context }, use) => {
+    const unexpected: string[] = [], calls: string[] = [], errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url())
+      if (url.origin !== 'http://127.0.0.1:4173') {
+        unexpected.push('External request: ' + url.origin)
+        await route.abort()
+        return
+      }
+      if (url.pathname === '/fixture-avatar.png') {
+        await route.fulfill({ contentType:'image/png', body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA2kAAAAASUVORK5CYII=', 'base64') })
+        return
+      }
+      if (!url.pathname.startsWith('/api/')) { await route.continue(); return }
+      calls.push(url.pathname)
+      if (route.request().method() !== 'GET') {
+        unexpected.push('Unexpected write: ' + url.pathname)
+        await route.fulfill({status:405,json:{message:'Fixture is read-only'}})
+        return
+      }
+      if (url.pathname === '/api/auth/session') {
+        await route.fulfill({ json: { configured: true, authenticated: false, databaseEnabled:true, mode:'anonymous', username:null, name:null, avatarUrl:null, csrfToken:null } })
+        return
+      }
+      const match = /^\/api\/v1\/github\/users\/([^/]+)(?:\/(repositories|contributions))?$/.exec(url.pathname)
+      if (match) {
+        const [,username,kind] = match
+        if (username === 'missing-user') { await route.fulfill({status:404,json:{message:'Not found'}}); return }
+        if (username === 'limited-user') { await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}}); return }
+        if (username === 'FahimZahin' || username === 'second-user') {
+          await route.fulfill({ json: kind === 'repositories' ? repositories : kind === 'contributions' ? { totalContributions:3, days:[{date:'2026-12-28',count:3,level:2},{date:'2026-12-29',count:0,level:0}] } : profile(username) })
+          return
+        }
+      }
+      unexpected.push(url.pathname)
+      await route.fulfill({status:500,json:{message:'Unexpected mocked API route'}})
+    })
+    await use({calls})
+    expect(unexpected, 'All network traffic must be local and API requests explicitly mocked').toEqual([])
+    expect(errors, 'Uncaught browser errors').toEqual([])
+  }, { auto:true }],
+})
+
+export { expect }

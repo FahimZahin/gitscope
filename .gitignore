@@ -56,3 +56,8 @@ secrets.json
 
 # Local benchmark output
 performance-results/
+
+# Playwright test artifacts
+frontend/playwright-report/
+frontend/test-results/
+frontend/coverage-report.txt
