@@ -1052,3 +1052,42 @@ and a local HTTP server; no real GitHub API calls or external emails are
 made by tests. A real delivery requires separately configured credentials,
 a verified sender and a changed repository observed after an automatic
 check becomes eligible.
+
+## Interactive developer leaderboard (Phase 27)
+
+Open **Leaderboard** to select between two and six distinct GitHub usernames.
+Add developers manually or from existing bookmarks; remove participants,
+choose a metric, and explicitly select **Rank developers**. The panel does
+not initiate a background crawl, persist your group, or maintain a global
+leaderboard. Switch metrics and run again to obtain a new snapshot.
+
+Available metrics:
+
+- **Followers** and **Public repositories**: values from the GitHub profile.
+- **Repository stars** and **Repository forks**: sums across the loaded
+  public repositories, including forks and archived repositories. If the
+  list is truncated, duplicated, or differs from the reported profile count,
+  that developer is unranked rather than assigned an incomplete sum.
+- **90-day contributions**: sums across exactly the same 90 completed UTC
+  dates for each developer, excluding today. Missing dates are unranked.
+  Contributions may reflect account-visible GitHub data; share exports
+  carefully. Contribution requests require the existing authenticated
+  GraphQL workflow when applicable.
+
+Requests run sequentially, fetching profiles and at most one additional
+repository or contribution data source per participant. The existing caches
+and rate-limit protection apply. Ordinary failures are isolated; a 429 stops
+remaining requests. Cancel aborts the current run, and navigating away
+cancels outstanding requests. No extra backend API, database migration, or
+runtime dependency is needed.
+
+The leaderboard sorts descending with competition ranks (1, 1, 3 for a tie)
+and a deterministic username ordering within ties. A reported zero is
+ranked; unavailable or incomplete data is not. CSV and PDF exports include
+the selected metric, snapshot time, contribution date window when used, and
+unranked entries. Counts are not a measure of developer ability, work quality,
+or productivity. Only compare the selected cohort and documented metric.
+
+Unit and browser regression tests cover validation, ties, incomplete data,
+rate limits, cancellation, and the leaderboard export. The browser tests
+use local API fixtures and do not call GitHub.
