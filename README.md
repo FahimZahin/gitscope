@@ -1091,3 +1091,59 @@ or productivity. Only compare the selected cohort and documented metric.
 Unit and browser regression tests cover validation, ties, incomplete data,
 rate limits, cancellation, and the leaderboard export. The browser tests
 use local API fixtures and do not call GitHub.
+
+## Phase 28 — GitHub webhook event notifications
+
+Webhook alerts supplement the existing repository monitor. They do not update
+cached metrics, trigger GitHub API calls, or send email. The repository alert
+inbox accepts push, opened/closed/reopened issue and pull request, and published
+release events. Use **Refresh inbox** or enable the optional 30-second refresh
+while the monitoring page is visible. A refresh failure pauses automatic refresh.
+
+### Configure safely
+
+The webhook endpoint is disabled by default. For a deployment with PostgreSQL:
+
+1. Sign in to GitScope as the designated account and add the public repository
+   to the watchlist. Set `GITSCOPE_MONITOR_OWNER_ID` to that account's numerical
+   GitHub user ID. This is the same account as scheduled monitoring.
+2. Supply a cryptographically random webhook secret of at least 32 UTF-8 bytes
+   via `GITSCOPE_WEBHOOK_SECRET`. Keep it outside Git, logs, URLs and screenshots.
+   Restart/recreate the backend with this environment variable.
+3. For a publicly deployed **HTTPS** origin, open the public repository's
+   Settings > Webhooks > Add webhook (repository administration is required).
+   Set the payload URL to the origin followed by `/api/webhooks/github`, content
+   type to `application/json`, secret to the exact deployment secret, and keep
+   SSL verification enabled. Select only push, issues, pull requests and releases.
+4. Check GitHub's recent deliveries and verify an actual event in the configured
+   account's inbox. GitHub cannot deliver to a loopback-only Compose site.
+   Do not expose the local database, Grafana or OAuth credentials to the internet.
+
+For local Compose testing, set the same secret in PowerShell and run
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Webhook.ps1`.
+It checks a real HMAC-signed ping (204) and a deliberately invalid signature (401)
+without fabricating repository events. The endpoint rejects payloads larger than
+256 KiB or encoded bodies. Large push deliveries may be rejected; use the
+scheduled or manual check as a fallback. Other API body limits remain 16 KiB.
+
+Signature verification uses the original body bytes and constant-time HMAC
+comparison. Only explicitly public repositories with a matching watched numeric
+repository ID are accepted; missing visibility, private/internal repositories,
+and unsupported events are ignored. Successful deliveries return 204 whether
+accepted, ignored or duplicate. The single designated owner is determined
+server-side, never by payload sender or session identity. No raw payload,
+commit messages, issue text, actors, or secret is saved.
+
+PostgreSQL automatically creates the receipt table on startup. Receipt and alert
+insertion are atomic and use the existing owner lock. Delivery IDs and SHA-256
+body digests prevent repeats within the most recent 2,000 accepted receipts per
+owner (including after restart); older evicted deliveries can be accepted again.
+The normal 200-alert retention limit remains unchanged. The endpoint is subject
+to independent application request budgets and the existing Nginx rate limit.
+Database errors are retryable failures; inspect GitHub's delivery log and
+redeliver failed requests after resolving the problem. A slow database may cause
+GitHub delivery timeouts. Delivery metrics expose only bounded outcome labels.
+
+Official GitHub guidance:
+- https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries
+- https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks
