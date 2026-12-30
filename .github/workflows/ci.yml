@@ -61,7 +61,7 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          for name in ("AccountStoreTests", "AnalyticsHistoryStoreTests"):
+          for name in ("AccountStoreTests", "AnalyticsHistoryStoreTests", "RepositoryMonitorStoreTests"):
               path = Path("target/surefire-reports") / f"TEST-com.fahimzahin.gitscope.persistence.{name}.xml"
               suite = ET.parse(path).getroot()
               if int(suite.attrib["tests"]) < 1 or int(suite.attrib.get("skipped", "0")) != 0:
@@ -103,11 +103,35 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --include=dev --bin-links=true
       - name: Lint project files
-        run: npm run lint
-      - name: Run frontend tests
-        run: npm test
+        run: npm run lint && npm run lint:e2e
+      - name: Run frontend tests and enforce coverage thresholds
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee coverage-report.txt
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage-report.txt
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build production frontend
         run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Execute browser and accessibility regression tests
+        run: npm run test:e2e
+      - name: Upload browser test diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-browser-tests
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload production frontend
         uses: actions/upload-artifact@v4
         with:
@@ -140,6 +164,9 @@ jobs:
       - name: Verify container health and proxied endpoints
         shell: pwsh
         run: ./scripts/Test-Docker.ps1
+      - name: Verify anonymous API response contracts
+        shell: pwsh
+        run: ./scripts/Test-ApiContracts.ps1
       - name: Start optional monitoring services
         run: docker compose -f compose.yaml -f compose.monitoring.yaml up -d --no-build --wait --wait-timeout 180
       - name: Verify monitoring and private metrics
