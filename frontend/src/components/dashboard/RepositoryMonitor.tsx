@@ -44,6 +44,7 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
       if (action.kind === 'add') { setRepoId(''); setNotice('Repository watch saved. Initial checks establish a baseline.') }
       if (action.kind === 'check') setNotice('Check completed. Review the alert inbox for any observed changes.')
       if (action.kind === 'remove') setNotice('Watch and its alerts removed.')
+      if (action.kind === 'automatic') setNotice(action.enabled ? 'Automatic checks enabled for this repository.' : 'Automatic checks disabled for this repository.')
     } catch (reason) {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Monitoring request failed.')
     } finally {
@@ -75,7 +76,7 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
   const choices = (loaded?.data.repositories ?? []).filter(repo => !watches.some(watch => watch.username.toLowerCase() === loaded?.username.toLowerCase() && watch.repositoryId === repo.id))
   return <div className="space-y-5">
     <section className="panel space-y-3 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Monitor a public repository</h2><p className="mt-1 text-sm text-muted">Select a public repository from a developer’s loaded portfolio. Checks are manual and can use data cached for up to five minutes.</p></div><button type="button" disabled={busy} onClick={() => void run({ kind:'list' })} className="rounded-xl border border-border px-3 py-2 text-sm disabled:opacity-50">Refresh inbox</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Monitor a public repository</h2><p className="mt-1 text-sm text-muted">Select a public repository from a developer’s loaded portfolio. Manual and automatic checks can use data cached for up to five minutes.</p></div><button type="button" disabled={busy} onClick={() => void run({ kind:'list' })} className="rounded-xl border border-border px-3 py-2 text-sm disabled:opacity-50">Refresh inbox</button></div>
       <form onSubmit={load} className="flex flex-wrap items-end gap-3">
         <label className="min-w-48 flex-1 text-sm text-muted">GitHub username<input autoComplete="off" value={input} onChange={event => setInput(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-content" /></label>
         <button type="submit" disabled={busy} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Load repositories</button>
@@ -99,6 +100,15 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
         <div className="flex flex-wrap items-start justify-between gap-2"><a href={'https://github.com/' + encodeURIComponent(watch.username) + '/' + encodeURIComponent(watch.name)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-sm font-bold text-primary hover:underline">{watch.username}/{watch.name}<ExternalLink size={13} className="shrink-0" /></a>{watch.archived && <span className="text-xs text-muted">Archived</span>}</div>
         <div className="grid grid-cols-3 gap-2 text-xs text-muted"><div>Stars<p className="font-semibold text-content">{watch.stars}</p></div><div>Forks<p className="font-semibold text-content">{watch.forks}</p></div><div>Issues + PRs<p className="font-semibold text-content">{watch.openItems ?? 'Unknown'}</p></div></div>
         <p className="text-xs text-muted">Last checked: {date(watch.checkedAt)}<br/>Last push: {date(watch.pushedAt)}</p>
+        <div className="space-y-2 border-t border-border pt-3">
+          <label className="flex items-center gap-2 text-xs font-medium">
+            <input type="checkbox" checked={watch.automatic === true} disabled={busy || (!view?.automationAvailable && !watch.automatic)}
+              onChange={event => void run({ kind:'automatic',id:watch.id,enabled:event.target.checked })} />
+            Automatic checks
+          </label>
+          <p className="text-xs text-muted">{view?.automationAvailable ? 'Eligible after six hours; checks are processed one at a time.' : 'Automatic monitoring is not configured for this account.'}
+            {watch.lastAutomaticAttemptAt && <> Last automatic attempt: {date(watch.lastAutomaticAttemptAt)}.</>}</p>
+        </div>
         <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void run({ kind:'check', id:watch.id })} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50"><RefreshCw size={14}/>Check now</button><button type="button" disabled={busy} onClick={() => void run({ kind:'remove', id:watch.id })} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-red-500 disabled:opacity-50"><Trash2 size={14}/>Remove</button></div>
       </article>)}</div>}
     </section>
@@ -106,7 +116,7 @@ function MonitorPanel({ csrf, initialUsername }: { csrf: string; initialUsername
       <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Bell size={20} className="text-primary"/><h2 className="font-semibold">Alert inbox</h2></div><ReportExport disabled={!visible.length} privateData create={() => monitorAlertsReport(visible)} /></div>
       <div className="flex flex-wrap items-center justify-between gap-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} /> Unread only</label><button type="button" disabled={busy || unread === 0} onClick={() => void run({ kind:'readAll' })} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Mark all read</button></div>
       {!visible.length ? <p className="text-sm text-muted">No matching alerts. The first observation establishes a baseline.</p> : <div className="max-h-[500px] space-y-2 overflow-y-auto">{visible.map(alert => <article key={alert.id} className={'rounded-xl border p-3 ' + (alert.read ? 'border-border' : 'border-primary/40 bg-primary-soft')}><div className="flex flex-wrap items-start justify-between gap-2"><p className="break-all text-sm font-semibold">{alert.username}/{alert.repositoryName}</p><span className="text-xs text-muted">{date(alert.observedAt)}</span></div><p className="mt-1 break-words text-sm">{alert.message}</p>{!alert.read && <button type="button" disabled={busy} onClick={() => void run({ kind:'read', id:alert.id })} className="mt-2 text-xs font-semibold text-primary disabled:opacity-50">Mark read</button>}</article>)}</div>}
-      <p className="text-xs text-muted">Alerts describe observed changes, not real-time events. Open items combine issues and PRs. No emails or background notifications are sent.</p>
+      <p className="text-xs text-muted">Alerts describe observed changes, not real-time events. Open items combine issues and PRs. {view?.emailAvailable ? 'New automatic alerts may also be sent to the configured email address. Manual checks do not send email.' : 'Email notifications are disabled.'}</p>
     </section>
   </div>
 }

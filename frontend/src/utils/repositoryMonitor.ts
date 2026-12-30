@@ -11,6 +11,8 @@ export interface RepositoryWatch {
   pushedAt: string | null
   archived: boolean
   checkedAt: string
+  automatic?: boolean
+  lastAutomaticAttemptAt?: string | null
 }
 export interface RepositoryAlert {
   id: number
@@ -21,7 +23,7 @@ export interface RepositoryAlert {
   observedAt: string
   read: boolean
 }
-export interface MonitorView { watches: RepositoryWatch[]; alerts: RepositoryAlert[] }
+export interface MonitorView { watches: RepositoryWatch[]; alerts: RepositoryAlert[]; automationAvailable?: boolean; emailAvailable?: boolean }
 
 const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object'
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
@@ -31,12 +33,17 @@ const name = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.
 const date = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v))
 export function isMonitorView(v: unknown): v is MonitorView {
   if (!object(v) || !Array.isArray(v.watches) || v.watches.length > 20 || !Array.isArray(v.alerts) || v.alerts.length > 200) return false
+  if ((v.automationAvailable !== undefined && typeof v.automationAvailable !== 'boolean')
+      || (v.emailAvailable !== undefined && typeof v.emailAvailable !== 'boolean')
+      || (v.emailAvailable === true && v.automationAvailable !== true)) return false
   const watches = new Map<number, string>()
   const keys = new Set<string>()
   for (const row of v.watches) {
     if (!object(row) || !positive(row.id) || watches.has(row.id) || !username(row.username) || !positive(row.repositoryId)
       || !name(row.name) || !count(row.stars) || !count(row.forks) || !(row.openItems === null || count(row.openItems))
-      || !(row.pushedAt === null || date(row.pushedAt)) || typeof row.archived !== 'boolean' || !date(row.checkedAt)) return false
+      || !(row.pushedAt === null || date(row.pushedAt)) || typeof row.archived !== 'boolean' || !date(row.checkedAt)
+      || (row.automatic !== undefined && typeof row.automatic !== 'boolean')
+      || !(row.lastAutomaticAttemptAt === undefined || row.lastAutomaticAttemptAt === null || date(row.lastAutomaticAttemptAt))) return false
     const key = row.username.toLowerCase() + ':' + row.repositoryId
     if (keys.has(key)) return false
     keys.add(key); watches.set(row.id, row.username + '/' + row.name)

@@ -2,7 +2,7 @@ import { isMonitorView, type MonitorView } from '../utils/repositoryMonitor.ts'
 import { isValidUsername } from '../utils/githubUsername.ts'
 
 export type MonitorAction = { kind: 'list' | 'readAll' } | { kind: 'add'; username: string; repositoryId: number } |
-  { kind: 'check' | 'remove' | 'read'; id: number }
+  { kind: 'check' | 'remove' | 'read'; id: number } | { kind: 'automatic'; id: number; enabled: boolean }
 
 export function monitorRoute(action: MonitorAction): { path: string; method: 'GET' | 'POST' | 'DELETE' } {
   const base = '/api/repository-monitor'
@@ -13,6 +13,10 @@ export function monitorRoute(action: MonitorAction): { path: string; method: 'GE
     return { path: base + '/watch/' + encodeURIComponent(action.username) + '/' + action.repositoryId, method: 'POST' }
   }
   if (!('id' in action) || !Number.isSafeInteger(action.id) || action.id <= 0) throw new Error('Invalid selection.')
+  if (action.kind === 'automatic') {
+    if (typeof action.enabled !== 'boolean') throw new Error('Invalid automatic check preference.')
+    return { path: base + '/watch/' + action.id + '/automatic/' + action.enabled, method: 'POST' }
+  }
   if (action.kind === 'read') return { path: base + '/alerts/' + action.id + '/read', method: 'POST' }
   return { path: base + '/watch/' + action.id + (action.kind === 'check' ? '/check' : ''), method: action.kind === 'remove' ? 'DELETE' : 'POST' }
 }

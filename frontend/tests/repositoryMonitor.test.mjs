@@ -39,3 +39,14 @@ test('exports only included alert rows with observation scope caveat', () => {
   assert.ok(createPdf(report).length>100)
   assert.match(report.notes.join(' '),/No background polling/)
 })
+
+test('accepts explicit automation flags and validates automatic routes', () => {
+  const automatic = {...watch,automatic:true,lastAutomaticAttemptAt:date}
+  assert.ok(isMonitorView({watches:[automatic],alerts:[],automationAvailable:true,emailAvailable:true}))
+  assert.equal(isMonitorView({watches:[{...automatic,automatic:'yes'}],alerts:[]}),false)
+  assert.equal(isMonitorView({watches:[{...automatic,lastAutomaticAttemptAt:'bad'}],alerts:[]}),false)
+  assert.equal(isMonitorView({watches:[],alerts:[],automationAvailable:false,emailAvailable:true}),false)
+  assert.deepEqual(monitorRoute({kind:'automatic',id:1,enabled:true}),{path:'/api/repository-monitor/watch/1/automatic/true',method:'POST'})
+  assert.deepEqual(monitorRoute({kind:'automatic',id:1,enabled:false}),{path:'/api/repository-monitor/watch/1/automatic/false',method:'POST'})
+  assert.throws(()=>monitorRoute({kind:'automatic',id:1,enabled:'true'}))
+})

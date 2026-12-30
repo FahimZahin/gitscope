@@ -3,6 +3,7 @@ package com.fahimzahin.gitscope.auth;
 import com.fahimzahin.gitscope.persistence.*;
 import com.fahimzahin.gitscope.service.GitHubRepositoryService;
 import com.fahimzahin.gitscope.service.GitHubUsername;
+import com.fahimzahin.gitscope.service.ScheduledRepositoryMonitor;
 import java.time.Instant;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +13,10 @@ public class RepositoryMonitorController {
     private final AccountStore accounts;
     private final RepositoryMonitorStore monitor;
     private final GitHubRepositoryService repositories;
+    private final ScheduledRepositoryMonitor automation;
 
-    public RepositoryMonitorController(AccountStore accounts, RepositoryMonitorStore monitor, GitHubRepositoryService repositories) {
-        this.accounts = accounts; this.monitor = monitor; this.repositories = repositories;
+    public RepositoryMonitorController(AccountStore accounts, RepositoryMonitorStore monitor, GitHubRepositoryService repositories, ScheduledRepositoryMonitor automation) {
+        this.accounts = accounts; this.monitor = monitor; this.repositories = repositories; this.automation = automation;
     }
 
     private long owner(String csrf) {
@@ -27,7 +29,8 @@ public class RepositoryMonitorController {
 
     @GetMapping
     public RepositoryMonitorStore.MonitorView get(@RequestHeader(value="X-GitScope-CSRF", required=false) String csrf) {
-        return monitor.get(owner(csrf));
+        long id = owner(csrf);
+        return automation.decorate(id, monitor.get(id));
     }
 
     @PostMapping("/watch/{username}/{repositoryId}")
@@ -35,7 +38,7 @@ public class RepositoryMonitorController {
             @PathVariable("username") String username, @PathVariable("repositoryId") long repositoryId) {
         long id = owner(csrf);
         String key = GitHubUsername.normalize(username);
-        return monitor.add(id, key, repositoryId, observe(key, repositoryId, Instant.now()));
+        return automation.decorate(id, monitor.add(id, key, repositoryId, observe(key, repositoryId, Instant.now())));
     }
 
     @PostMapping("/watch/{watchId}/check")
@@ -45,24 +48,37 @@ public class RepositoryMonitorController {
         var watch = monitor.getWatch(id, watchId); // authorization before upstream requests
         Instant now = Instant.now();
         RepositoryMonitorStore.checkCooldown(watch, now);
-        return monitor.check(id, watchId, observe(watch.username(), watch.repositoryId(), now));
+        return automation.decorate(id, monitor.check(id, watchId, observe(watch.username(), watch.repositoryId(), now)));
+    }
+
+    @PostMapping("/watch/{watchId}/automatic/{enabled}")
+    public RepositoryMonitorStore.MonitorView automatic(@RequestHeader(value="X-GitScope-CSRF", required=false) String csrf,
+            @PathVariable("watchId") long watchId, @PathVariable("enabled") String enabled) {
+        long id = owner(csrf);
+        if (!"true".equals(enabled) && !"false".equals(enabled)) throw new DatabaseException(400, "Invalid automatic check preference.");
+        boolean active = Boolean.parseBoolean(enabled);
+        if (active && !automation.availableFor(id)) throw new DatabaseException(403, "Automatic monitoring is not enabled for this account.");
+        return automation.decorate(id, monitor.setAutomatic(id, watchId, active));
     }
 
     @DeleteMapping("/watch/{watchId}")
     public RepositoryMonitorStore.MonitorView remove(@RequestHeader(value="X-GitScope-CSRF", required=false) String csrf,
             @PathVariable("watchId") long watchId) {
-        return monitor.remove(owner(csrf), watchId);
+        long id = owner(csrf);
+        return automation.decorate(id, monitor.remove(id, watchId));
     }
 
     @PostMapping("/alerts/{alertId}/read")
     public RepositoryMonitorStore.MonitorView read(@RequestHeader(value="X-GitScope-CSRF", required=false) String csrf,
             @PathVariable("alertId") long alertId) {
-        return monitor.markRead(owner(csrf), alertId);
+        long id = owner(csrf);
+        return automation.decorate(id, monitor.markRead(id, alertId));
     }
 
     @PostMapping("/alerts/read-all")
     public RepositoryMonitorStore.MonitorView readAll(@RequestHeader(value="X-GitScope-CSRF", required=false) String csrf) {
-        return monitor.markRead(owner(csrf), null);
+        long id = owner(csrf);
+        return automation.decorate(id, monitor.markRead(id, null));
     }
 
     private RepositoryWatchObservation observe(String username, long repositoryId, Instant now) {
