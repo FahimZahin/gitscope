@@ -1147,3 +1147,48 @@ GitHub delivery timeouts. Delivery metrics expose only bounded outcome labels.
 Official GitHub guidance:
 - https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries
 - https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks
+
+## Phase 29 — Installable progressive web app
+
+GitScope includes a web app manifest, application icons (including a maskable
+icon), an installation control in **Settings**, and a public offline fallback.
+The browser may offer installation in its toolbar or menu. Availability varies
+by device and browser; on iOS, use Share > Add to Home Screen where supported.
+A browser may not show an in-app prompt even if menu-based installation works.
+
+PWA support is enabled only for the production frontend build served over HTTPS
+or a browser-trusted local origin such as `http://127.0.0.1:5174/`. The Vite
+development server does not register the service worker. Docker Compose and the
+single production image both include the manifest, icon files and worker.
+
+### Offline behavior and privacy
+
+- After the first successful online load, Settings shows the offline fallback
+  as ready. If a root navigation fails because of a connection error, the
+  service worker displays a self-contained recovery page. Reconnect and select
+  **Try again** to reopen GitScope. An already-open dashboard displays an
+  offline status when the browser reports that its network connection is lost.
+- Only the public `/offline.html` document is cached by the service worker.
+  The dashboard HTML, JavaScript, GitHub API responses, OAuth routes, account
+  data, and mutations are not cached or replayed. Existing browser-local
+  bookmarks and recent searches retain their existing behavior.
+- This is intentionally not an offline analytics database. First-time offline
+  visits cannot install the fallback, and live metrics, login and saved account
+  items need a connection. HTTP error responses are not replaced by the offline
+  page. Navigations with query parameters (including OAuth return status) are
+  left to the network.
+- Service-worker updates check the network; when changing the offline document,
+  increment the cache version in `public/sw.js`. Old GitScope offline caches
+  are cleaned up on activation. Close older app tabs/windows to allow waiting
+  worker updates to activate.
+
+### Verification
+
+Build the frontend, run unit tests, and run the existing Playwright suite
+(`npm run test:e2e`). The PWA tests validate offline navigation, recovery,
+the cache contents, and the installation prompt UI with a simulated prompt.
+For local Docker static-resource verification, run
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Pwa.ps1`.
+For manual verification, open the Docker frontend online, visit Settings,
+then use the browser's developer tools to toggle offline mode and reload.
+A real installation prompt and installed-app behavior depend on the browser.
