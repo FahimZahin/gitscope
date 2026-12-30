@@ -1,10 +1,11 @@
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-bengali";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  font-family: "Inter Variable", sans-serif;
+  font-family: "Inter Variable", "Noto Sans Bengali Variable", "Noto Sans Bengali", "Nirmala UI", Vrinda, sans-serif;
   color-scheme: light;
 
   --background: #f6f7fb;
