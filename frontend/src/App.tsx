@@ -5,7 +5,8 @@ import { History, Radio, Trash2 } from 'lucide-react'
 import DashboardLayout, { type DashboardPage } from './components/layout/DashboardLayout'
 import ThemeToggle from './components/ui/ThemeToggle'
 import ProfileCard from './components/dashboard/ProfileCard'
-import StatsGrid from './components/dashboard/StatsGrid'
+import OverviewCustomizer from './components/dashboard/OverviewCustomizer'
+import { useOverviewLayout } from './hooks/useOverviewLayout'
 import ProfileSkeleton from './components/dashboard/ProfileSkeleton'
 import ProfileError from './components/dashboard/ProfileError'
 import { useDeveloperProfile } from './hooks/useDeveloperProfile'
@@ -14,6 +15,7 @@ import { usePwa } from './hooks/usePwa'
 import { useSavedProfiles } from './hooks/useSavedProfiles'
 import LazyPanel from './components/ui/LazyPanel'
 
+const OverviewWidgets = lazy(() => import('./components/dashboard/OverviewWidgets'))
 const ContributionAnalytics = lazy(() => import('./components/dashboard/ContributionAnalytics'))
 const CommitActivityAnalytics = lazy(() => import('./components/dashboard/CommitActivityAnalytics'))
 const DeveloperComparison = lazy(() => import('./components/dashboard/DeveloperComparison'))
@@ -33,6 +35,7 @@ function App() {
   const [comparisonSeed, setComparisonSeed] = useState<[string, string] | null>(null)
   const auth = useAuthSession()
   const pwa = usePwa()
+  const overview = useOverviewLayout()
   const savedProfiles = useSavedProfiles(auth.session)
   const {
     username,
@@ -125,6 +128,8 @@ function App() {
             </div>
           )}
 
+          {active === 'Overview' && <OverviewCustomizer layout={overview.layout} onChange={overview.update} storageFailed={overview.storageFailed} />}
+
           {loading && <ProfileSkeleton />}
 
           {error && (
@@ -159,9 +164,9 @@ function App() {
 
               <ProfileCard profile={profile} saved={savedProfiles.isSaved(profile.username)} bookmarksDisabled={!savedProfiles.ready} onToggleSave={() => savedProfiles.toggle(profile)} />
 
-              {active === 'Overview' && <StatsGrid profile={profile} />}
+              {active === 'Overview' && <LazyPanel key={profile.username}><OverviewWidgets key={profile.username} profile={profile} layout={overview.layout} onRestore={overview.update} /></LazyPanel>}
 
-              {(active === 'Overview' || active === 'Contributions' || active === 'Developer insights') && (
+              {(active === 'Contributions' || active === 'Developer insights') && (
                 <LazyPanel key="ContributionAnalytics"><ContributionAnalytics key={`contributions-${profile.username}`} username={profile.username} view={active === 'Developer insights' ? 'insights' : 'calendar'} /></LazyPanel>
               )}
 
@@ -173,7 +178,7 @@ function App() {
 
               {active === 'Portfolio' && <LazyPanel key="DeveloperPortfolio"><DeveloperPortfolio key={profile.username} profile={profile} /></LazyPanel>}
 
-              {active !== 'Contributions' && active !== 'Developer insights' && active !== 'Recommendations' && active !== 'Portfolio' && (
+              {active !== 'Overview' && active !== 'Contributions' && active !== 'Developer insights' && active !== 'Recommendations' && active !== 'Portfolio' && (
                 <LazyPanel key="RepositoryAnalytics"><RepositoryAnalytics
                   key={`repositories-${profile.username}`}
                   username={profile.username}
