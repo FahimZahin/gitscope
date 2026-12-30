@@ -7,24 +7,29 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RepositoryMonitorStore {
     static final int MAX_WATCHES = 20;
     static final int MAX_ALERTS = 200;
+    public static final long AUTOMATIC_INTERVAL_SECONDS = 6 * 3600L;
     private final AccountStore accounts;
     public RepositoryMonitorStore(AccountStore accounts) { this.accounts = accounts; }
 
     public record Watch(long id, String username, long repositoryId, String name, int stars, int forks,
-                        Integer openItems, String pushedAt, boolean archived, String checkedAt) {
+                        Integer openItems, String pushedAt, boolean archived, String checkedAt, boolean automatic, String lastAutomaticAttemptAt) {
         RepositoryWatchObservation observation() {
             return new RepositoryWatchObservation(name, stars, forks, openItems,
                     pushedAt == null ? null : Instant.parse(pushedAt), archived, Instant.parse(checkedAt));
         }
     }
     public record Alert(long id, long watchId, String username, String repositoryName, String message, String observedAt, boolean read) {}
-    public record MonitorView(List<Watch> watches, List<Alert> alerts) {}
+    public record MonitorView(List<Watch> watches, List<Alert> alerts, boolean automationAvailable, boolean emailAvailable) {
+        public MonitorView(List<Watch> watches, List<Alert> alerts) { this(watches, alerts, false, false); }
+    }
+    public record ScheduledAlert(String username, String repositoryName, String message) {}
 
     public MonitorView get(long owner) {
         try (var connection = accounts.connect()) {
@@ -44,10 +49,12 @@ public class RepositoryMonitorStore {
 
     private static Watch watch(ResultSet rows) throws SQLException {
         var pushed = rows.getObject("pushed_at", OffsetDateTime.class);
+        var attempted = rows.getObject("last_scheduled_attempt_at", OffsetDateTime.class);
         return new Watch(rows.getLong("id"), rows.getString("username_key"), rows.getLong("repository_id"),
                 rows.getString("repository_name"), rows.getInt("stars"), rows.getInt("forks"),
                 rows.getObject("open_items", Integer.class), pushed == null ? null : pushed.toInstant().toString(),
-                rows.getBoolean("archived"), rows.getObject("checked_at", OffsetDateTime.class).toInstant().toString());
+                rows.getBoolean("archived"), rows.getObject("checked_at", OffsetDateTime.class).toInstant().toString(),
+                rows.getBoolean("automatic"), attempted == null ? null : attempted.toInstant().toString());
     }
 
     private Watch find(Connection connection, long owner, long id) throws SQLException {
@@ -116,27 +123,88 @@ public class RepositoryMonitorStore {
         return accounts.withOwnerTransaction(owner, connection -> {
             Watch current = find(connection, owner, watchId);
             checkCooldown(current, observation.checkedAt());
-            var changes = observation.changesFrom(current.observation());
-            try (var update = connection.prepareStatement("""
-                    UPDATE gitscope_repository_watch SET repository_name=?,stars=?,forks=?,open_items=?,pushed_at=?,archived=?,checked_at=?
-                    WHERE owner_id=? AND id=?
+            applyObservation(connection, owner, watchId, current, observation);
+            return read(connection, owner);
+        });
+    }
+
+    private String applyObservation(Connection connection, long owner, long watchId, Watch current,
+                                    RepositoryWatchObservation observation) throws SQLException {
+        var changes = observation.changesFrom(current.observation());
+        try (var update = connection.prepareStatement("""
+                UPDATE gitscope_repository_watch SET repository_name=?,stars=?,forks=?,open_items=?,pushed_at=?,archived=?,checked_at=?
+                WHERE owner_id=? AND id=?
+                """)) {
+            bind(update, 1, observation); update.setLong(8, owner); update.setLong(9, watchId);
+            update.executeUpdate();
+        }
+        if (!changes.isEmpty()) {
+            try (var insert = connection.prepareStatement("INSERT INTO gitscope_repository_alert(owner_id,watch_id,message,observed_at) VALUES(?,?,?,?)")) {
+                insert.setLong(1, owner); insert.setLong(2, watchId); insert.setString(3, String.join(" · ", changes));
+                insert.setObject(4, observation.checkedAt().atOffset(ZoneOffset.UTC)); insert.executeUpdate();
+            }
+            try (var prune = connection.prepareStatement("""
+                    DELETE FROM gitscope_repository_alert WHERE owner_id=? AND id IN
+                    (SELECT id FROM gitscope_repository_alert WHERE owner_id=? ORDER BY observed_at DESC,id DESC OFFSET ?)
                     """)) {
-                bind(update, 1, observation); update.setLong(8, owner); update.setLong(9, watchId);
+                prune.setLong(1, owner); prune.setLong(2, owner); prune.setInt(3, MAX_ALERTS); prune.executeUpdate();
+            }
+        }
+        return changes.isEmpty() ? null : String.join(" · ", changes);
+    }
+
+    public MonitorView setAutomatic(long owner, long watchId, boolean enabled) {
+        return accounts.withOwnerTransaction(owner, connection -> {
+            find(connection, owner, watchId);
+            try (var update = connection.prepareStatement("UPDATE gitscope_repository_watch SET automatic=? WHERE owner_id=? AND id=?")) {
+                update.setBoolean(1, enabled); update.setLong(2, owner); update.setLong(3, watchId);
                 update.executeUpdate();
             }
-            if (!changes.isEmpty()) {
-                try (var insert = connection.prepareStatement("INSERT INTO gitscope_repository_alert(owner_id,watch_id,message,observed_at) VALUES(?,?,?,?)")) {
-                    insert.setLong(1, owner); insert.setLong(2, watchId); insert.setString(3, String.join(" · ", changes));
-                    insert.setObject(4, observation.checkedAt().atOffset(ZoneOffset.UTC)); insert.executeUpdate();
-                }
-                try (var prune = connection.prepareStatement("""
-                        DELETE FROM gitscope_repository_alert WHERE owner_id=? AND id IN
-                        (SELECT id FROM gitscope_repository_alert WHERE owner_id=? ORDER BY observed_at DESC,id DESC OFFSET ?)
-                        """)) {
-                    prune.setLong(1, owner); prune.setLong(2, owner); prune.setInt(3, MAX_ALERTS); prune.executeUpdate();
-                }
-            }
             return read(connection, owner);
+        });
+    }
+
+    /** Claim before network work; a failed request still consumes the retry interval. */
+    public Optional<Watch> claimDue(long owner, Instant now) {
+        return accounts.withOwnerTransaction(owner, connection -> {
+            try (var query = connection.prepareStatement("""
+                    SELECT * FROM gitscope_repository_watch
+                    WHERE owner_id=? AND automatic=true AND checked_at<=?
+                      AND (last_scheduled_attempt_at IS NULL OR last_scheduled_attempt_at<=?)
+                      AND NOT EXISTS (SELECT 1 FROM gitscope_repository_watch
+                          WHERE owner_id=? AND last_scheduled_attempt_at>?)
+                    ORDER BY COALESCE(last_scheduled_attempt_at,checked_at),id LIMIT 1
+                    """)) {
+                var cutoff = now.minusSeconds(AUTOMATIC_INTERVAL_SECONDS).atOffset(ZoneOffset.UTC);
+                query.setLong(1, owner); query.setObject(2, cutoff); query.setObject(3, cutoff);
+                query.setLong(4, owner); query.setObject(5, now.minusSeconds(900).atOffset(ZoneOffset.UTC));
+                Watch selected;
+                try (var rows = query.executeQuery()) {
+                    if (!rows.next()) return Optional.empty();
+                    selected = watch(rows);
+                }
+                try (var update = connection.prepareStatement("UPDATE gitscope_repository_watch SET last_scheduled_attempt_at=? WHERE owner_id=? AND id=?")) {
+                    update.setObject(1, now.atOffset(ZoneOffset.UTC)); update.setLong(2, owner); update.setLong(3, selected.id());
+                    update.executeUpdate();
+                }
+                return Optional.of(find(connection, owner, selected.id()));
+            }
+        });
+    }
+
+    /** Recheck persisted consent and baseline under the owner transaction lock after network work. */
+    public Optional<ScheduledAlert> finishScheduled(long owner, long watchId, Instant claimedAt,
+                                                   RepositoryWatchObservation observation) {
+        return accounts.withOwnerTransaction(owner, connection -> {
+            Watch current;
+            try { current = find(connection, owner, watchId); }
+            catch (DatabaseException error) { if (error.status() == 404) return Optional.empty(); throw error; }
+            if (!observation.checkedAt().equals(claimedAt) || !current.automatic() || current.lastAutomaticAttemptAt() == null
+                    || !Instant.parse(current.lastAutomaticAttemptAt()).equals(claimedAt)
+                    || Instant.parse(current.checkedAt()).isAfter(claimedAt.minusSeconds(AUTOMATIC_INTERVAL_SECONDS)))
+                return Optional.empty();
+            String message = applyObservation(connection, owner, watchId, current, observation);
+            return message == null ? Optional.empty() : Optional.of(new ScheduledAlert(current.username(), observation.name(), message));
         });
     }
 

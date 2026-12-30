@@ -78,4 +78,43 @@ class RepositoryMonitorStoreTests {
             }
         }
     }
+    @Test
+    void automaticWatchesRequireConsentAndPersistClaimsAcrossWorkers() throws Exception {
+        String url = System.getenv("GITSCOPE_TEST_DATABASE_URL");
+        assumeTrue(url != null && !url.isBlank(), "Set separate PostgreSQL test URL.");
+        String user = System.getenv().getOrDefault("GITSCOPE_DATABASE_USER","gitscope");
+        String password = System.getenv().getOrDefault("GITSCOPE_DATABASE_PASSWORD","");
+        long owner = ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE-1);
+        var accounts = new AccountStore(url,user,password);
+        accounts.initialize();
+        var store = new RepositoryMonitorStore(accounts);
+        try {
+            accounts.recordLogin(owner, ProfileSnapshot.create("automatic","Automatic",null));
+            long id = store.add(owner,"example",42,observation(1,0,0)).watches().getFirst().id();
+            long second = store.add(owner,"example",43,observation(1,0,0)).watches().stream().filter(w -> w.repositoryId()==43).findFirst().orElseThrow().id();
+            var due = NOW.plusSeconds(21600);
+            assertTrue(store.claimDue(owner,due).isEmpty());
+            store.setAutomatic(owner,id,true); store.setAutomatic(owner,second,true);
+            assertTrue(store.claimDue(owner,due.minusSeconds(1)).isEmpty());
+            var claim = store.claimDue(owner,due).orElseThrow();
+            assertEquals(id,claim.id());
+            assertEquals(due.toString(),claim.lastAutomaticAttemptAt());
+            var restarted = new RepositoryMonitorStore(accounts);
+            assertTrue(restarted.claimDue(owner,due.plusSeconds(899)).isEmpty());
+            var change = restarted.finishScheduled(owner,id,due,observation(2,0,21600)).orElseThrow();
+            assertTrue(change.message().contains("Stars"));
+            assertTrue(restarted.finishScheduled(owner,id,due,observation(2,0,21600)).isEmpty());
+            assertEquals(1,store.get(owner).alerts().size());
+            var secondClaim = restarted.claimDue(owner,due.plusSeconds(900)).orElseThrow();
+            assertEquals(second,secondClaim.id());
+            store.setAutomatic(owner,second,false);
+            assertTrue(restarted.finishScheduled(owner,second,due.plusSeconds(900),observation(4,0,22500)).isEmpty());
+            assertEquals(1,store.getWatch(owner,second).stars());
+        } finally {
+            try(var connection=DriverManager.getConnection(url,user,password); var delete=connection.prepareStatement("DELETE FROM gitscope_users WHERE github_id=?")){
+                delete.setLong(1,owner); delete.executeUpdate();
+            }
+        }
+    }
+
 }

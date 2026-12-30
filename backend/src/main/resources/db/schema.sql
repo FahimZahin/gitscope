@@ -66,3 +66,7 @@ CREATE TABLE IF NOT EXISTS gitscope_repository_alert (
 
 CREATE INDEX IF NOT EXISTS gitscope_repository_alert_recent
     ON gitscope_repository_alert(owner_id, observed_at DESC, id DESC);
+
+-- Phase 26: existing watches remain manual until their owner opts in.
+ALTER TABLE gitscope_repository_watch ADD COLUMN IF NOT EXISTS automatic BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE gitscope_repository_watch ADD COLUMN IF NOT EXISTS last_scheduled_attempt_at TIMESTAMPTZ;
