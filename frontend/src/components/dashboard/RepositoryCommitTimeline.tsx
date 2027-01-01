@@ -6,6 +6,7 @@ import { commitTimeline, repositoryCommitReport } from '../../utils/repositoryCo
 import { remainingSeconds, formatCooldown } from '../../utils/rateLimit'
 import type { RepositoryCommitHistory } from '../../types/github'
 import ReportExport from '../ui/ReportExport'
+import RepositoryContributorAnalytics from './RepositoryContributorAnalytics'
 
 export default function RepositoryCommitTimeline({ owner, name }: { owner: string; name: string }) {
   const { t, number, date, known } = useLocale()
@@ -13,6 +14,7 @@ export default function RepositoryCommitTimeline({ owner, name }: { owner: strin
   const [error, setError] = useState<GitHubApiError | null>(null)
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
+  const [view, setView] = useState<'commits' | 'contributors'>('commits')
   const [now, setNow] = useState(Date.now)
   const controller = useRef<AbortController | null>(null)
   const remaining = remainingSeconds(error?.retryAt ?? null, now)
@@ -53,14 +55,22 @@ export default function RepositoryCommitTimeline({ owner, name }: { owner: strin
       <div><h3 className="font-semibold">{t('Commit history')}</h3>
         <p className="mt-1 text-xs text-muted">{t('Recent commits on the default branch. GitHub authentication is required.')}</p>
       </div>
-      {!data && <button type="button" className={button} disabled={loading || remaining > 0} onClick={load}>{loading ? t('Loading commits…') : error ? t('Try again') : t('Load commit history')}</button>}
+      {!data && <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} disabled={loading || remaining > 0} onClick={() => { if (!error) setView('commits'); void load() }}>{loading ? t('Loading commits…') : error ? t('Try again') : t('Load commit history')}</button>
+        <button type="button" className={button} disabled={loading || remaining > 0} onClick={() => { setView('contributors'); void load() }}>{t('Load contributor analytics')}</button>
+      </div>}
     </div>
     {loading && <p role="status" className="mt-3 text-sm text-muted">{t('Loading commits…')}</p>}
     {error && <div role="alert" className="mt-3 text-sm text-muted">
       <p>{known(error.message)}</p>
       {remaining > 0 && <p className="mt-1 font-semibold text-primary">{t('Retry in {duration}', {duration: formatCooldown(remaining)})}</p>}
     </div>}
-    {data && <div className="mt-4 space-y-4">
+    {data && <div role="group" aria-label={t('Commit analytics view')} className="mt-4 flex flex-wrap gap-2">
+      <button type="button" aria-pressed={view==='commits'} onClick={()=>setView('commits')} className={button+(view==='commits'?' bg-primary-soft':'')}>{t('Commit timeline')}</button>
+      <button type="button" aria-pressed={view==='contributors'} onClick={()=>setView('contributors')} className={button+(view==='contributors'?' bg-primary-soft':'')}>{t('Repository contributor analytics')}</button>
+    </div>}
+    {data && view==='contributors' && <div className="mt-4"><RepositoryContributorAnalytics owner={owner} name={name} history={data} /></div>}
+    {data && view==='commits' && <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1 text-sm text-muted">
           <p className="break-all">{t('Default branch')}: <strong className="text-content">{data.branch ?? t('Unavailable')}</strong></p>
