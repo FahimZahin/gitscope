@@ -1385,3 +1385,31 @@ No new dependencies or database migrations are required.
 Verify Maven, frontend lint/coverage/build and Playwright tests, then use a
 signed-in live request through Docker. A repository with no issues or pull
 requests displays zero reported counts and an empty list.
+
+### Repository contributor analytics
+
+In a public repository's **Analyze** dialog, sign in and select **Load
+contributor analytics**. Contributor rankings and the **Commit timeline**
+share the existing authenticated commit-history request and its cooldown.
+Switching between loaded views does not contact GitHub again.
+
+Rankings cover at most 50 loaded default-branch commits, not all branches or
+all-time contributions. Linked author accounts are grouped case-insensitively;
+equal commit counts share competition rank, with alphabetical ordering for
+ties. Unlinked commits are counted separately and are not inferred to belong
+to a single person. Co-authors and committers are not inferred. Each account's
+commit share uses all loaded commits as its denominator, including unlinked
+commits. Top-three share sums the first three ranked linked accounts, or
+fewer if there are fewer accounts. Linked coverage describes the sample,
+not the repository's entire history. Active days and first/latest dates use
+the recorded commit times in UTC, not hours worked or measures of quality.
+
+Search by account and sort by count, most recent activity or login without
+changing ranks or denominators. CSV/PDF reports export the whole loaded
+sample's rankings and unlinked count regardless of filters. Empty samples
+show unavailable percentages rather than invented results. No new backend
+endpoint, dependency, or database migration is required.
+
+Verify frontend lint, coverage, production bundle and Playwright tests.
+With Docker running, load contributor analytics in a signed-in session,
+switch between views, and check filters and both report formats.
