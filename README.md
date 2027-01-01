@@ -1318,3 +1318,35 @@ No new dependencies or database migrations are required.
 Verify backend tests with the Maven wrapper and frontend lint, unit coverage,
 production build and Playwright suite. A signed-in live request and Docker
 smoke test complete local verification.
+
+## Phase 34 — Repository Release and Version Analytics
+
+Open a public repository's **Analyze** dialog and select **Load releases**.
+The panel shows GitHub release tags and names, publication dates, regular
+and prerelease counts, asset counts, most recently published release and
+latest regular release in the loaded sample. It calculates the median
+absolute elapsed time between consecutive loaded publications and groups
+observed releases into UTC months. Search by tag/name and filter by GitHub
+prerelease status. Each tag links to its release on GitHub. CSV/PDF exports
+contain all loaded published releases, independent of the current filter.
+
+The endpoint is `GET /api/v1/github/repositories/{owner}/{repository}/releases`.
+It requires GitHub sign-in or an authenticated local backend. The query uses
+GitHub's documented GraphQL ReleaseConnection and ReleaseOrder fields
+(https://docs.github.com/en/graphql/reference/releases). The first 30 release
+records are requested by decreasing creation time, then drafts are discarded
+and the frontend sorts by publication date. This is a bounded snapshot, not
+the full release history or a semantic-version ranking. Older records may
+exist, and if drafts occupy slots the sample can contain fewer than 30
+published releases. A regular release means GitHub's prerelease flag is
+false, not a guarantee of stability. Asset counts are not download counts
+and exclude generated source archives.
+
+The backend validates repository identity, explicitly public visibility and
+release metadata; draft content is not returned. A 100-entry, five-minute
+per-credential/repository cache and existing GraphQL rate-limit guard avoid
+unnecessary upstream calls. Errors are isolated to the release panel.
+There are no additional dependencies or database migrations. Verify the
+Maven suite, frontend lint/coverage/build, Playwright tests, then sign in
+and load real releases in Docker. For an empty repository release list,
+the panel displays no publications rather than inventing versions.
