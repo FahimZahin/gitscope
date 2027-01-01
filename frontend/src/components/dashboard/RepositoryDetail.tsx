@@ -5,6 +5,7 @@ import type { DeveloperRepository } from '../../types/github'
 import { repositoryDetail, repositoryDetailReport, type repositoryStanding } from '../../utils/repositoryDetail'
 import ReportExport from '../ui/ReportExport'
 import RepositoryCommitTimeline from './RepositoryCommitTimeline'
+import RepositoryReleaseAnalytics from './RepositoryReleaseAnalytics'
 
 type Standing = ReturnType<typeof repositoryStanding>
 
@@ -77,6 +78,7 @@ export default function RepositoryDetail({ username, repository, repositories, t
         </div>
       </div>
       <RepositoryCommitTimeline key={username + "/" + repository.name} owner={username} name={repository.name} />
+      <RepositoryReleaseAnalytics key={"releases:" + username + "/" + repository.name} owner={username} name={repository.name} />
       <section className="panel p-4">
         <h3 className="font-semibold">{t('Repository metadata')}</h3>
         <dl className="mt-3 grid gap-x-5 gap-y-3 sm:grid-cols-2">

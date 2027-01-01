@@ -49,6 +49,17 @@ export const test = base.extend<{ mockedApi: { calls: string[] } }>({
         await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
         return
       }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/releases') {
+        await route.fulfill({json:{asOf:'2027-01-02T00:00:00Z',truncated:true,releases:[
+          {tag:'v2.0.0-rc',name:'Release candidate',publishedAt:'2027-01-01T00:00:00Z',prerelease:true,assetCount:1},
+          {tag:'v1.0.0',name:'First release',publishedAt:'2026-12-01T00:00:00Z',prerelease:false,assetCount:3}
+        ]}})
+        return
+      }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-ui/releases') {
+        await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
+        return
+      }
       const match = /^\/api\/v1\/github\/users\/([^/]+)(?:\/(repositories|contributions))?$/.exec(url.pathname)
       if (match) {
         const [,username,kind] = match
