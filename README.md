@@ -1350,3 +1350,38 @@ There are no additional dependencies or database migrations. Verify the
 Maven suite, frontend lint/coverage/build, Playwright tests, then sign in
 and load real releases in Docker. For an empty repository release list,
 the panel displays no publications rather than inventing versions.
+
+## Phase 35 — Repository Issue and Pull Request Analytics
+
+In the repository's **Analyze** dialog choose **Load issue and PR analytics**.
+This opt-in panel reports GitHub's repository-wide open/closed issue counts,
+open pull requests, closed unmerged pull requests and merged pull requests.
+The merged share uses merged / (merged + closed unmerged); it excludes open
+PRs and is not a quality score. Zero resolved pull requests produce an
+unavailable share rather than a fabricated percentage.
+
+The recent-item sample contains up to 20 issues and 20 pull requests by
+creation time, including their reported states, titles, numbers, creation
+dates and applicable close/merge dates. Draft PRs are marked. Filters combine
+type, state and title/number search. Each item links to GitHub. Median issue
+closing and PR merging durations use only sampled closed issues and merged
+PRs with usable timestamps, in elapsed days from creation. Reopened work
+may differ from these elapsed-time measures. Missing finishing dates are
+not imputed. CSV/PDF export includes all loaded items and the repository
+count context, independent of the active filters. Dates are displayed in UTC.
+
+The authenticated endpoint is
+`GET /api/v1/github/repositories/{owner}/{repository}/work`.
+A fixed parameterized GitHub GraphQL query uses the documented issue and
+pull request connections (https://docs.github.com/en/graphql/reference/repos).
+Identity and explicit public visibility are checked in the response before
+mapping. No issue bodies, comments or contributor emails are requested.
+Malformed or partial responses are rejected and not cached. The bounded
+100-entry five-minute per-credential cache, upstream cooldown guard and
+existing application request budget protect request volume. Repository counts
+and the independently truncated recent samples are distinguished in the UI.
+No new dependencies or database migrations are required.
+
+Verify Maven, frontend lint/coverage/build and Playwright tests, then use a
+signed-in live request through Docker. A repository with no issues or pull
+requests displays zero reported counts and an empty list.
