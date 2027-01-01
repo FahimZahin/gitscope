@@ -10,11 +10,13 @@ import type {
   AiRecommendation,
   RepositoryCommitHistory,
   RepositoryReleaseHistory,
+  RepositoryWorkHistory,
 } from '../types/github'
 import { isRecommendationSnapshot, isAiRecommendation } from '../utils/recommendations'
 import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
+import { isRepositoryWorkHistory } from '../utils/repositoryWork'
 import { isRepositoryReleaseHistory } from '../utils/repositoryReleases'
 import { isRepositoryName, isRepositoryCommitHistory } from '../utils/repositoryCommits'
 import { isValidUsername } from '../utils/githubUsername'
@@ -272,5 +274,22 @@ export async function fetchRepositoryReleases(owner: string, name: string, signa
   }
   const data: unknown = await response.json()
   if (!isRepositoryReleaseHistory(data)) throw new GitHubApiError(502, 'Invalid repository release data received.')
+  return data
+}
+
+export async function fetchRepositoryWork(owner: string, name: string, signal?: AbortSignal): Promise<RepositoryWorkHistory> {
+  if (!isValidUsername(owner) || !isRepositoryName(name)) throw new GitHubApiError(400, 'Invalid repository name.')
+  const response = await fetch('/api/v1/github/repositories/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/work',
+    { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = 'Unable to load repository issue and pull request analytics.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch { /* fallback */ }
+    throw apiError(response, message)
+  }
+  const data: unknown = await response.json()
+  if (!isRepositoryWorkHistory(data)) throw new GitHubApiError(502, 'Invalid repository issue and pull request data received.')
   return data
 }

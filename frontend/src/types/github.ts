@@ -106,3 +106,20 @@ export interface RepositoryReleaseHistory {
   truncated: boolean
   releases: { tag: string; name: string | null; publishedAt: string; prerelease: boolean; assetCount: number }[]
 }
+
+export interface RepositoryWorkHistory {
+  asOf: string
+  counts: { openIssues: number; closedIssues: number; openPulls: number; closedPulls: number; mergedPulls: number }
+  issuesTruncated: boolean
+  pullsTruncated: boolean
+  items: RepositoryWorkItem[]
+}
+export interface RepositoryWorkItem {
+  number: number
+  kind: 'ISSUE' | 'PULL'
+  title: string
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  draft: boolean
+  createdAt: string
+  finishedAt: string | null
+}
