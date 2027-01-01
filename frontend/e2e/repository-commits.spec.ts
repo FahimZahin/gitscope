@@ -1,0 +1,31 @@
+import { test, expect } from './fixtures'
+
+test('loads history only on demand, filters timeline and exports the full sample', async ({page,mockedApi}) => {
+  await page.goto('/')
+  await page.getByRole('button',{name:'Analyze sample-api'}).click()
+  const dialog = page.getByRole('dialog')
+  expect(mockedApi.calls.filter(path=>path.endsWith('/commits'))).toHaveLength(0)
+  await dialog.getByRole('button',{name:'Load commit history'}).click()
+  await expect(dialog.getByText('Add API endpoint')).toBeVisible()
+  await expect(dialog.getByText('Limited to 50 commits; older history exists.')).toBeVisible()
+  expect(mockedApi.calls.filter(path=>path.endsWith('/commits'))).toHaveLength(1)
+  await dialog.getByRole('searchbox',{name:'Search commits'}).fill('Fix')
+  await expect(dialog.getByText('Add API endpoint')).toHaveCount(0)
+  await expect(dialog.getByText('Fix tests')).toBeVisible()
+  await expect(dialog.getByRole('link',{name:'View commit bbbbbbb on GitHub'})).toHaveAttribute('href','https://github.com/FahimZahin/sample-api/commit/'+'b'.repeat(40))
+  const [download] = await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'CSV',exact:true}).last().click()])
+  expect(download.suggestedFilename()).toMatch(/sample-api-commits-.*\.csv$/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+})
+
+test('honors rate-limit cooldown and preserves the other detail metrics', async ({page,mockedApi}) => {
+  await page.goto('/')
+  await page.getByRole('button',{name:'Analyze sample-ui'}).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'Load commit history'}).click()
+  await expect(dialog.getByRole('alert')).toContainText('GitHub request limit reached')
+  await expect(dialog.getByRole('button',{name:'Try again'})).toBeDisabled()
+  await expect(dialog.getByText('Rank 2 of 2',{exact:true})).toHaveCount(2)
+  expect(mockedApi.calls.filter(path=>path.endsWith('/commits'))).toHaveLength(1)
+})

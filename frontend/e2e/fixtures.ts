@@ -38,6 +38,17 @@ export const test = base.extend<{ mockedApi: { calls: string[] } }>({
         await route.fulfill({ json: { configured: true, authenticated: false, databaseEnabled:true, mode:'anonymous', username:null, name:null, avatarUrl:null, csrfToken:null } })
         return
       }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/commits') {
+        await route.fulfill({json:{branch:'main',asOf:'2027-01-01T00:00:00Z',truncated:true,commits:[
+          {sha:'a'.repeat(40),headline:'Add API endpoint',committedAt:'2026-12-31T12:00:00Z',authorLogin:'FahimZahin'},
+          {sha:'b'.repeat(40),headline:'Fix tests',committedAt:'2026-12-30T12:00:00Z',authorLogin:null}
+        ]}})
+        return
+      }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-ui/commits') {
+        await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
+        return
+      }
       const match = /^\/api\/v1\/github\/users\/([^/]+)(?:\/(repositories|contributions))?$/.exec(url.pathname)
       if (match) {
         const [,username,kind] = match
