@@ -1287,3 +1287,34 @@ No backend changes, database migrations or dependencies are required.
 
 Run the frontend lint, coverage, build and Playwright suites. Tests cover
 ties, zero totals, unknown values, export scope and keyboard interaction.
+
+## Phase 33 — Repository Commit History and Activity Timeline
+
+Open a repository's **Analyze** dialog, then select **Load commit history**.
+This opt-in action loads up to 50 commits reachable from the default branch,
+grouped by their reported commit date in UTC. Search by headline, linked
+GitHub author login or SHA. Individual SHA links open GitHub. CSV and PDF
+export the entire loaded sample, not just matching rows. The previous
+repository detail report remains separate.
+
+The endpoint is `GET /api/v1/github/repositories/{owner}/{repository}/commits`.
+It requires a signed-in GitHub account or an authenticated local backend
+because it uses the GitHub GraphQL API. The backend validates identifiers,
+uses a fixed parameterized GraphQL query, checks identity and PUBLIC
+visibility in the same response, and rejects partial or malformed results.
+Private/internal repository histories are not returned or cached. Successful
+responses are cached for five minutes per credential namespace and repository
+(up to 100 entries); as with other cached public metadata, results can remain
+stale until expiration. Existing GitHub cooldown and request-budget handling
+apply. No email or unlinked author name is requested. Only linked GitHub
+logins, SHA, commit dates and bounded headlines are returned.
+
+The timeline is a bounded default-branch snapshot, not an exhaustive history
+of all branches or a count of an individual developer's contributions.
+Truncated history is clearly marked; an empty repository has no default
+branch. Errors are shown independently of the other repository analytics.
+No new dependencies or database migrations are required.
+
+Verify backend tests with the Maven wrapper and frontend lint, unit coverage,
+production build and Playwright suite. A signed-in live request and Docker
+smoke test complete local verification.
