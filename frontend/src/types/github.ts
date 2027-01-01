@@ -100,3 +100,9 @@ export interface RepositoryCommitHistory {
   truncated: boolean
   commits: { sha: string; headline: string; committedAt: string; authorLogin: string | null }[]
 }
+
+export interface RepositoryReleaseHistory {
+  asOf: string
+  truncated: boolean
+  releases: { tag: string; name: string | null; publishedAt: string; prerelease: boolean; assetCount: number }[]
+}

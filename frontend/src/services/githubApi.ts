@@ -9,11 +9,13 @@ import type {
   RecommendationSnapshot,
   AiRecommendation,
   RepositoryCommitHistory,
+  RepositoryReleaseHistory,
 } from '../types/github'
 import { isRecommendationSnapshot, isAiRecommendation } from '../utils/recommendations'
 import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
+import { isRepositoryReleaseHistory } from '../utils/repositoryReleases'
 import { isRepositoryName, isRepositoryCommitHistory } from '../utils/repositoryCommits'
 import { isValidUsername } from '../utils/githubUsername'
 import { retryDeadline, formatCooldown, remainingSeconds, rateLimitSource, type RateLimitSource } from '../utils/rateLimit'
@@ -253,5 +255,22 @@ export async function fetchRepositoryCommits(owner: string, name: string, signal
   }
   const data: unknown = await response.json()
   if (!isRepositoryCommitHistory(data)) throw new GitHubApiError(502, 'Invalid repository commit history received.')
+  return data
+}
+
+export async function fetchRepositoryReleases(owner: string, name: string, signal?: AbortSignal): Promise<RepositoryReleaseHistory> {
+  if (!isValidUsername(owner) || !isRepositoryName(name)) throw new GitHubApiError(400, 'Invalid repository name.')
+  const response = await fetch('/api/v1/github/repositories/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/releases',
+    { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = 'Unable to load repository releases.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch { /* fallback */ }
+    throw apiError(response, message)
+  }
+  const data: unknown = await response.json()
+  if (!isRepositoryReleaseHistory(data)) throw new GitHubApiError(502, 'Invalid repository release data received.')
   return data
 }
