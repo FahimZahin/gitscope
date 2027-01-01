@@ -8,11 +8,13 @@ import type {
   OrganizationMembers,
   RecommendationSnapshot,
   AiRecommendation,
+  RepositoryCommitHistory,
 } from '../types/github'
 import { isRecommendationSnapshot, isAiRecommendation } from '../utils/recommendations'
 import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
+import { isRepositoryName, isRepositoryCommitHistory } from '../utils/repositoryCommits'
 import { isValidUsername } from '../utils/githubUsername'
 import { retryDeadline, formatCooldown, remainingSeconds, rateLimitSource, type RateLimitSource } from '../utils/rateLimit'
 
@@ -234,5 +236,22 @@ export async function generateAiRecommendations(username: string, csrf: string, 
   if (!csrf) throw new GitHubApiError(403, 'Sign in to generate AI recommendations.')
   const data = await recommendationsRequest(username, csrf, signal)
   if (!isAiRecommendation(data)) throw new GitHubApiError(502, 'Invalid AI recommendation response.')
+  return data
+}
+
+export async function fetchRepositoryCommits(owner: string, name: string, signal?: AbortSignal): Promise<RepositoryCommitHistory> {
+  if (!isValidUsername(owner) || !isRepositoryName(name)) throw new GitHubApiError(400, 'Invalid repository name.')
+  const response = await fetch('/api/v1/github/repositories/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/commits',
+    { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = 'Unable to load repository commit history.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch { /* fallback */ }
+    throw apiError(response, message)
+  }
+  const data: unknown = await response.json()
+  if (!isRepositoryCommitHistory(data)) throw new GitHubApiError(502, 'Invalid repository commit history received.')
   return data
 }

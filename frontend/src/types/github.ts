@@ -93,3 +93,10 @@ export interface RecommendationFacts {
 
 export interface RecommendationSnapshot { facts: RecommendationFacts; aiAvailable: boolean }
 export interface AiRecommendation { facts: RecommendationFacts; advice: string }
+
+export interface RepositoryCommitHistory {
+  branch: string | null
+  asOf: string
+  truncated: boolean
+  commits: { sha: string; headline: string; committedAt: string; authorLogin: string | null }[]
+}
