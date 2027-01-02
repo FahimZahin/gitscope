@@ -60,6 +60,16 @@ export const test = base.extend<{ mockedApi: { calls: string[] } }>({
         await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
         return
       }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/metadata') {
+        await route.fulfill({json:{asOf:'2027-01-02T00:00:00Z',license:{name:'MIT License',spdxId:'MIT',pseudoLicense:false},
+          defaultBranch:'main',homepage:'https://example.org',empty:false,template:true,issuesEnabled:true,pullRequestsEnabled:true,
+          wikiEnabled:false,discussionsEnabled:false,topicCount:2,topicsTruncated:false,topics:['java','spring']}})
+        return
+      }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-ui/metadata') {
+        await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
+        return
+      }
       if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/languages') {
         await route.fulfill({json:{asOf:'2027-01-02T00:00:00Z',totalCount:2,totalBytes:1000,truncated:false,languages:[{name:'Java',bytes:750},{name:'CSS',bytes:250}]}})
         return

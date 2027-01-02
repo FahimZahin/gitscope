@@ -1,0 +1,31 @@
+import {test,expect} from './fixtures'
+import {readFile} from 'node:fs/promises'
+
+test('loads project metadata on demand, filters topics and exports the full report',async({page,mockedApi})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Analyze sample-api'}).click()
+  const panel=page.getByRole('region',{name:'Repository license and metadata'})
+  expect(mockedApi.calls.filter(path=>path.endsWith('/metadata'))).toHaveLength(0)
+  await panel.getByRole('button',{name:'Load project metadata'}).click()
+  await expect(panel.getByText('MIT License',{exact:true})).toBeVisible()
+  await expect(panel.getByText('GitHub identified a license')).toBeVisible()
+  await expect(panel.getByText('https://example.org',{exact:true})).toBeVisible()
+  await expect(panel.getByRole('link',{name:'Review repository on GitHub'})).toHaveAttribute('href','https://github.com/FahimZahin/sample-api')
+  await panel.getByRole('searchbox',{name:'Search project topics'}).fill('spring')
+  await expect(panel.getByText('java',{exact:true})).toHaveCount(0)
+  await expect(panel.getByText('spring',{exact:true})).toBeVisible()
+  const [download]=await Promise.all([page.waitForEvent('download'),panel.getByRole('button',{name:'CSV'}).click()])
+  expect(download.suggestedFilename()).toMatch(/sample-api-metadata-.*\.csv$/)
+  expect(await readFile((await download.path())!,'utf8')).toContain('java')
+  expect(mockedApi.calls.filter(path=>path.endsWith('/metadata'))).toHaveLength(1)
+})
+test('honors metadata cooldown without blocking other panels',async({page,mockedApi})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Analyze sample-ui'}).click()
+  const panel=page.getByRole('region',{name:'Repository license and metadata'})
+  await panel.getByRole('button',{name:'Load project metadata'}).click()
+  await expect(panel.getByRole('alert')).toContainText('GitHub request limit reached')
+  await expect(panel.getByRole('button',{name:'Try again'})).toBeDisabled()
+  await expect(page.getByRole('dialog').getByRole('button',{name:'Load language composition'})).toBeEnabled()
+  expect(mockedApi.calls.filter(path=>path.endsWith('/metadata'))).toHaveLength(1)
+})
