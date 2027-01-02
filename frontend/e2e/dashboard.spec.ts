@@ -59,6 +59,18 @@ test('customizes and downloads a standalone portfolio', async ({page}) => {
   expect(content).toContain('https://github.com/FahimZahin/sample-api')
   expect(content).not.toContain('https://github.com/FahimZahin/sample-ui')
   expect(content).toContain('Content-Security-Policy')
+  const pdfDownloading = page.waitForEvent('download')
+  await page.getByRole('button',{name:'PDF summary',exact:true}).click()
+  const pdfDownload = await pdfDownloading
+  expect(pdfDownload.suggestedFilename()).toMatch(/^gitscope-fahimzahin-portfolio-\d{4}-\d{2}-\d{2}\.pdf$/)
+  expect(await pdfDownload.failure()).toBeNull()
+  const pdf = await readFile(await pdfDownload.path(), 'ascii')
+  expect(pdf).toContain('%PDF-1.4')
+  expect(pdf).toContain('/MediaBox [0 0 595 842]')
+  expect(pdf).toContain('/BaseFont /Helvetica-Bold')
+  expect(pdf).toContain('QA Portfolio')
+  expect(pdf).toContain('/URI (https://github.com/FahimZahin/sample-api)')
+  expect(pdf).not.toContain('/URI (https://github.com/FahimZahin/sample-ui)')
 })
 
 test('keyboard-accessible controls and semantic accessibility smoke check', async ({page}) => {
