@@ -903,9 +903,11 @@ public counts and up to eight featured projects. Forks and archived projects
 are explicitly labeled. Language counts cover selected repositories only.
 
 Export a self-contained, responsive HTML page (no scripts or remote assets),
-Markdown suitable for a README after review, or a tabular PDF summary. Open
-the HTML file in a browser and print to PDF for the styled version or for
-Unicode text; the existing PDF summary uses Latin-1. Verify the generated
+Markdown suitable for a README after review, or a styled A4 portrait PDF with
+three dark color themes, visual language counts, metric tiles, clickable GitHub
+links and featured project cards. The PDF is generated locally using vector
+graphics and standard Latin-1 fonts. For Unicode text, open the HTML export
+and print to PDF from the browser. Verify the generated
 content before publishing. Counts are snapshots and language labels are not
 proof of proficiency. The loaded repository list may be capped at 300.
 
