@@ -123,3 +123,11 @@ export interface RepositoryWorkItem {
   createdAt: string
   finishedAt: string | null
 }
+
+export interface RepositoryLanguageComposition {
+  asOf: string
+  totalCount: number
+  totalBytes: number
+  truncated: boolean
+  languages: {name: string; bytes: number}[]
+}
