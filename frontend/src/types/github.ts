@@ -131,3 +131,19 @@ export interface RepositoryLanguageComposition {
   truncated: boolean
   languages: {name: string; bytes: number}[]
 }
+
+export interface RepositoryProjectMetadata {
+  asOf: string
+  license: {name: string; spdxId: string | null; pseudoLicense: boolean} | null
+  defaultBranch: string | null
+  homepage: string | null
+  empty: boolean
+  template: boolean
+  issuesEnabled: boolean
+  pullRequestsEnabled: boolean
+  wikiEnabled: boolean
+  discussionsEnabled: boolean
+  topicCount: number
+  topicsTruncated: boolean
+  topics: string[]
+}

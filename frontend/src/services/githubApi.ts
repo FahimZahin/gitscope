@@ -12,11 +12,13 @@ import type {
   RepositoryReleaseHistory,
   RepositoryWorkHistory,
   RepositoryLanguageComposition,
+  RepositoryProjectMetadata,
 } from '../types/github'
 import { isRecommendationSnapshot, isAiRecommendation } from '../utils/recommendations'
 import { isOrganizationOverview, isOrganizationMembers } from '../utils/organizationAnalytics'
 import { isContributionCalendar } from '../utils/contributionAnalytics'
 import { isCommitActivity } from '../utils/commitAnalytics'
+import { isRepositoryProjectMetadata } from '../utils/repositoryMetadata'
 import { isRepositoryLanguageComposition } from '../utils/repositoryLanguages'
 import { isRepositoryWorkHistory } from '../utils/repositoryWork'
 import { isRepositoryReleaseHistory } from '../utils/repositoryReleases'
@@ -310,5 +312,22 @@ export async function fetchRepositoryLanguages(owner: string, name: string, sign
   }
   const data: unknown = await response.json()
   if (!isRepositoryLanguageComposition(data)) throw new GitHubApiError(502, 'Invalid repository language data received.')
+  return data
+}
+
+export async function fetchRepositoryMetadata(owner: string, name: string, signal?: AbortSignal): Promise<RepositoryProjectMetadata> {
+  if (!isValidUsername(owner) || !isRepositoryName(name)) throw new GitHubApiError(400, 'Invalid repository name.')
+  const response = await fetch('/api/v1/github/repositories/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/metadata',
+    { signal, cache: 'no-store', headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    let message = 'Unable to load repository project metadata.'
+    try {
+      const data: ApiErrorResponse = await response.json()
+      if (typeof data.message === 'string') message = data.message
+    } catch { /* fallback */ }
+    throw apiError(response, message)
+  }
+  const data: unknown = await response.json()
+  if (!isRepositoryProjectMetadata(data)) throw new GitHubApiError(502, 'Invalid repository project metadata received.')
   return data
 }
