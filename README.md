@@ -1442,3 +1442,35 @@ duplicate names and partial GraphQL errors without caching them. A bounded
 Verify Maven and frontend lint/coverage/build, then run the Playwright suite.
 With Docker running, sign in, open a repository, load its languages, and
 compare bytes with GitHub's language breakdown; check filtering and exports.
+
+### Repository license and project metadata
+
+Open a public repository's **Analyze** dialog and choose **Load project
+metadata** after signing in. The on-demand authenticated endpoint is
+`GET /api/v1/github/repositories/{owner}/{repository}/metadata`. A fixed
+parameterized GitHub GraphQL query retrieves reported license name, SPDX ID
+and pseudo-license status, default branch, homepage, empty/template flags,
+issues, pull requests, wiki and Discussions settings, and the first 20
+repository topics. See https://docs.github.com/en/graphql/reference/repos
+and https://docs.github.com/en/graphql/reference/licenses.
+
+Missing license data is distinguished from unclassified metadata and GitHub
+license identification. Empty SPDX identifiers are represented as missing.
+Neither license identification nor the absence of metadata establishes reuse
+rights. Consult the repository's actual license and applicable terms. Feature
+flags indicate reported settings, not security, documentation quality or
+contributor readiness. The homepage is owner-provided plain text; GitScope
+does not fetch or navigate to it automatically.
+
+Topic search changes only the visible list. Reports include the complete
+loaded set, reported count and truncation indicator. CSV/PDF reports include
+license metadata, branch, homepage and feature settings. The panel is
+available in English and Bangla, respects rate-limit cooldown and aborts
+requests when closed. A five-minute, 100-entry per-credential cache
+(`github.repository.metadata`) is registered with existing cache metrics.
+Non-public, mismatched, malformed and partial GraphQL responses are rejected
+without caching them. No new dependencies or migrations are needed.
+
+Verify Maven, frontend lint/coverage/build and Playwright. With Docker
+running, load metadata in a signed-in session, test topic search and reports,
+and compare the reported settings with the public GitHub repository.
