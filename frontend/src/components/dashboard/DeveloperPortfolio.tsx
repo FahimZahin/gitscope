@@ -3,7 +3,8 @@ import { Download, ExternalLink, FileCode, FileText } from 'lucide-react'
 import type { DeveloperProfile, RepositoryOverview } from '../../types/github'
 import { useRepositories } from '../../hooks/useRepositories'
 import { buildPortfolio, createPortfolioHtml, createPortfolioMarkdown, defaultPortfolioOptions, portfolioCandidates, portfolioCoverage, portfolioFilename, portfolioReport, portfolioThemes, projectType, togglePortfolioProject, MAX_PORTFOLIO_PROJECTS, type Portfolio, type PortfolioOptions, type PortfolioTheme } from '../../utils/portfolio'
-import { createPdf, reportFilename } from '../../utils/reportExport'
+import { reportFilename } from '../../utils/reportExport'
+import { createPortfolioPdf } from '../../utils/portfolioPdf'
 
 const inputClass = 'mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-content text-sm'
 function Preview({ portfolio }: { portfolio: Portfolio }) {
@@ -42,8 +43,9 @@ function PortfolioEditor({ profile, data }: { profile: DeveloperProfile; data: R
     try {
       let blob: Blob, filename: string
       if (format === 'pdf') {
-        const report = portfolioReport(portfolio)
-        blob = new Blob([createPdf(report)], { type:'application/pdf' })
+        const now = new Date()
+        const report = portfolioReport(portfolio, now)
+        blob = new Blob([createPortfolioPdf(portfolio, now)], { type:'application/pdf' })
         filename = reportFilename(report,'pdf')
       } else {
         blob = new Blob([format === 'html' ? createPortfolioHtml(portfolio) : createPortfolioMarkdown(portfolio)], { type:format === 'html' ? 'text/html;charset=utf-8' : 'text/markdown;charset=utf-8' })
