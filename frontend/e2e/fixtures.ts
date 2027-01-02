@@ -60,6 +60,14 @@ export const test = base.extend<{ mockedApi: { calls: string[] } }>({
         await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
         return
       }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/languages') {
+        await route.fulfill({json:{asOf:'2027-01-02T00:00:00Z',totalCount:2,totalBytes:1000,truncated:false,languages:[{name:'Java',bytes:750},{name:'CSS',bytes:250}]}})
+        return
+      }
+      if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-ui/languages') {
+        await route.fulfill({status:429,headers:{'Retry-After':'120','X-GitScope-Rate-Limit':'github'},json:{message:'Rate limited'}})
+        return
+      }
       if (url.pathname === '/api/v1/github/repositories/FahimZahin/sample-api/work') {
         await route.fulfill({json:{asOf:'2027-01-02T00:00:00Z',counts:{openIssues:5,closedIssues:9,openPulls:2,closedPulls:1,mergedPulls:3},issuesTruncated:true,pullsTruncated:false,items:[
           {number:1,kind:'ISSUE',title:'Fix bug',state:'CLOSED',draft:false,createdAt:'2026-12-20T00:00:00Z',finishedAt:'2026-12-22T00:00:00Z'},
