@@ -1413,3 +1413,32 @@ endpoint, dependency, or database migration is required.
 Verify frontend lint, coverage, production bundle and Playwright tests.
 With Docker running, load contributor analytics in a signed-in session,
 switch between views, and check filters and both report formats.
+
+### Repository language composition
+
+Open a public repository's **Analyze** dialog and choose **Load language
+composition** in an authenticated GitHub session. The panel makes an
+on-demand request to `GET /api/v1/github/repositories/{owner}/{repository}/languages`.
+A fixed GitHub GraphQL query retrieves total classified bytes, language count
+and up to 100 language edges in descending byte size. See GitHub's official
+schema: https://docs.github.com/en/graphql/reference/repos (LanguageConnection,
+LanguageEdge, LanguageOrder). These are language-classified bytes, not line
+counts, total disk usage, commit counts, code quality or developer effort.
+
+The displayed shares use the reported total classified bytes, not the
+filtered or loaded subtotal. If more than 100 languages exist, the unlisted
+count and byte remainder are shown separately. Empty repositories report no
+classified bytes and no fabricated percentage. Search and sort change only
+the visible rows; CSV/PDF exports contain every loaded language and the
+unlisted aggregate, along with the scope and capture date. The English/Bangla
+panel honors the existing request cooldown and cancels requests on close.
+
+The backend requires authentication and checks the returned repository
+identity and explicit public visibility. It rejects inconsistent totals,
+duplicate names and partial GraphQL errors without caching them. A bounded
+100-entry, five-minute per-credential cache is monitored as
+`github.repository.languages`. There are no new dependencies or migrations.
+
+Verify Maven and frontend lint/coverage/build, then run the Playwright suite.
+With Docker running, sign in, open a repository, load its languages, and
+compare bytes with GitHub's language breakdown; check filtering and exports.
