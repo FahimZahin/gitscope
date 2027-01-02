@@ -6,6 +6,7 @@ import { repositoryDetail, repositoryDetailReport, type repositoryStanding } fro
 import ReportExport from '../ui/ReportExport'
 import RepositoryCommitTimeline from './RepositoryCommitTimeline'
 import RepositoryReleaseAnalytics from './RepositoryReleaseAnalytics'
+import RepositoryMetadataInsights from './RepositoryMetadataInsights'
 import RepositoryLanguageAnalytics from './RepositoryLanguageAnalytics'
 import RepositoryWorkAnalytics from './RepositoryWorkAnalytics'
 
@@ -81,6 +82,7 @@ export default function RepositoryDetail({ username, repository, repositories, t
       </div>
       <RepositoryCommitTimeline key={username + "/" + repository.name} owner={username} name={repository.name} />
       <RepositoryReleaseAnalytics key={"releases:" + username + "/" + repository.name} owner={username} name={repository.name} />
+      <RepositoryMetadataInsights key={"metadata:" + username + "/" + repository.name} owner={username} name={repository.name} />
       <RepositoryLanguageAnalytics key={"languages:" + username + "/" + repository.name} owner={username} name={repository.name} />
       <RepositoryWorkAnalytics key={"work:" + username + "/" + repository.name} owner={username} name={repository.name} />
       <section className="panel p-4">
